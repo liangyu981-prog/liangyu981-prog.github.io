@@ -6,6 +6,12 @@ const FACE_LANDMARKER_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const SCORE_STORAGE_PARAM = "score";
 const DIRECTION_NAMES = { left: "左", right: "右" };
+const QUESTION_DIRECTION_MESSAGES = {
+  Q1: { left: "沒錯！這是茶葉", right: "？？這明明是隻雞" },
+  Q2: { left: "路邊小草可不能泡來喝", right: "噢耶！你答對了" },
+  Q3: { left: "笨！", right: "看來你國文能力不錯呢" },
+};
+const NO_MOVEMENT_TIMEOUT_MS = 5000;
 
 const video = document.getElementById("camera_preview");
 const statusMessage = document.getElementById("camera_status");
@@ -40,6 +46,7 @@ let lastVideoTime = -1;
 let candidateDirection;
 let candidateFrames = 0;
 let transitionStarted = false;
+let noMovementTimer;
 let backgroundAnimationSource;
 let backgroundPausePromise = Promise.resolve();
 let playerDetected = false;
@@ -123,6 +130,10 @@ async function startCountdown() {
   countdownElement.remove();
   gameplayStarted = true;
   statusMessage.textContent = "請移動到左側或右側。";
+  noMovementTimer = window.setTimeout(
+    completeWithoutMovement,
+    NO_MOVEMENT_TIMEOUT_MS,
+  );
   resumeBackgroundAnimation();
 }
 
@@ -187,7 +198,14 @@ function freezeAnimatedFrame(animatedImage) {
   animatedImage.replaceWith(frozenFrame);
 }
 
-function warpCameraAroundFace(canvas, context, centerX, centerY, faceWidth, faceHeight) {
+function warpCameraAroundFace(
+  canvas,
+  context,
+  centerX,
+  centerY,
+  faceWidth,
+  faceHeight,
+) {
   const stageWidth = canvas.width;
   const stageHeight = canvas.height;
   const regionWidth = Math.min(stageWidth, Math.ceil(faceWidth * 2.2));
@@ -198,7 +216,10 @@ function warpCameraAroundFace(canvas, context, centerX, centerY, faceWidth, face
   );
   const regionTop = Math.max(
     0,
-    Math.min(stageHeight - regionHeight, Math.round(centerY - regionHeight / 2)),
+    Math.min(
+      stageHeight - regionHeight,
+      Math.round(centerY - regionHeight / 2),
+    ),
   );
   warpPatchCanvas ??= document.createElement("canvas");
   const patch = warpPatchCanvas;
@@ -233,11 +254,17 @@ function warpCameraAroundFace(canvas, context, centerX, centerY, faceWidth, face
       );
       const sourceX = Math.max(
         0,
-        Math.min(regionWidth - 1, Math.round(localCenterX + dx * (1 - 0.08 * weight))),
+        Math.min(
+          regionWidth - 1,
+          Math.round(localCenterX + dx * (1 - 0.08 * weight)),
+        ),
       );
       const sourceY = Math.max(
         0,
-        Math.min(regionHeight - 1, Math.round(localCenterY + dy * (1 + 1.25 * weight))),
+        Math.min(
+          regionHeight - 1,
+          Math.round(localCenterY + dy * (1 + 1.25 * weight)),
+        ),
       );
       const sourceOffset = (sourceY * regionWidth + sourceX) * 4;
       const destinationOffset = (y * regionWidth + x) * 4;
@@ -274,10 +301,14 @@ function showSquashedFace(initialLandmarks) {
   const hitText = document.createElement("div");
   hitText.className = "camera_hit_text";
   hitText.textContent = "啪！";
-  const filterDefs = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const filterDefs = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "svg",
+  );
   filterDefs.classList.add("camera_hit_filter_defs");
   filterDefs.setAttribute("aria-hidden", "true");
-  filterDefs.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+  filterDefs.style.cssText =
+    "position:absolute;width:0;height:0;overflow:hidden";
   filterDefs.innerHTML = `<filter id="camera-hit-rough" x="-25%" y="-25%" width="150%" height="150%">
     <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="3" seed="8" result="rough" />
     <feDisplacementMap in="SourceGraphic" in2="rough" scale="13" xChannelSelector="R" yChannelSelector="G" />
@@ -472,6 +503,7 @@ function completeWithDirection(direction, landmarks) {
     return;
   }
   transitionStarted = true;
+  window.clearTimeout(noMovementTimer);
   const questionPoints = background.classList.contains("devel1_Q3_bg") ? 9 : 8;
   const earnedPoints = direction === correctDirection ? questionPoints : 0;
   score += earnedPoints;
@@ -488,7 +520,12 @@ function completeWithDirection(direction, landmarks) {
 
   if (direction === correctDirection) closeFaceLandmarker();
   personGuide?.classList.add("is-hidden");
-  statusMessage.textContent = `你往${DIRECTION_NAMES[direction]}看了！`;
+  const questionKey = ["Q1", "Q2", "Q3"].find((key) =>
+    background.classList.contains(`devel1_${key}_bg`),
+  );
+  statusMessage.textContent =
+    QUESTION_DIRECTION_MESSAGES[questionKey]?.[direction] ??
+    `你往${DIRECTION_NAMES[direction]}看了！`;
   setGuideDirection(direction);
   playAnswerAnimation(
     direction,
@@ -496,10 +533,28 @@ function completeWithDirection(direction, landmarks) {
   );
 }
 
+function completeWithoutMovement() {
+  if (transitionStarted || !gameplayStarted) return;
+  transitionStarted = true;
+  localStorage.setItem("level1Score", String(score));
+  localStorage.setItem("totalScore", String(score));
+  localStorage.setItem("level1CorrectCount", String(correctAnswers));
+  if (scoreDisplay) {
+    scoreDisplay.textContent = `本次得分：0 分｜累計積分：${score} 分`;
+  }
+  console.log(
+    `[Devel1 鏡頭] ${NO_MOVEMENT_TIMEOUT_MS / 1000} 秒內未移動，本題 0 分；第一關累計 ${score} 分`,
+  );
+  personGuide?.classList.add("is-hidden");
+  statusMessage.textContent = "你沒有移動，被打中了！";
+  setGuideDirection(undefined);
+  playAnswerAnimation(null, null);
+}
+
 async function playAnswerAnimation(direction, landmarksForEffect) {
   document.body.classList.add(
     direction === correctDirection ? "answer-correct" : "answer-wrong",
-    `answer-${direction}`,
+    direction ? `answer-${direction}` : "answer-no-movement",
   );
   await wait(1000);
   document.body.classList.remove(
@@ -507,6 +562,7 @@ async function playAnswerAnimation(direction, landmarksForEffect) {
     "answer-wrong",
     "answer-left",
     "answer-right",
+    "answer-no-movement",
   );
 
   const answerImage = background.dataset.answerImage;
@@ -517,10 +573,7 @@ async function playAnswerAnimation(direction, landmarksForEffect) {
       answerLastFrameMs,
       landmarksForEffect
         ? () =>
-            window.setTimeout(
-              () => showSquashedFace(landmarksForEffect),
-              1000,
-            )
+            window.setTimeout(() => showSquashedFace(landmarksForEffect), 1000)
         : undefined,
     );
   }
@@ -576,7 +629,6 @@ function processFrame() {
           setGuideDirection(undefined);
           statusMessage.textContent = "請移動到左側或右側。";
         } else {
-          statusMessage.textContent = `偵測到人物在${DIRECTION_NAMES[direction]}側。`;
           if (direction === candidateDirection) {
             candidateFrames += 1;
             if (candidateFrames >= 5) {

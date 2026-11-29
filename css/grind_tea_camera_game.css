@@ -36,13 +36,13 @@ body {
 
 .camera_feed {
   position: fixed;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   z-index: 0;
-  width: min(100vw, 177.7778vh);
-  height: min(100vh, 56.25vw);
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   object-fit: cover;
-  transform: translate(-50%, -50%) scaleX(-1);
+  transform: scaleX(-1);
   background: #17110e;
 }
 

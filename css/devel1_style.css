@@ -520,6 +520,21 @@ html {
   line-height: 1.2;
   text-align: center;
 }
+.camera_detection_status {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  z-index: 6;
+  width: max-content;
+  max-width: 90%;
+  padding: 15px 20px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  border: #b70600 double 20px;
+  background: #ffffff;
+  color: #b70600;
+  font-size: 35px;
+}
 
 /* 鏡頭滿版鋪底；Q／A 動畫在鏡頭上方不透明播放。 */
 .camera_fullscreen_video {
@@ -654,8 +669,7 @@ html {
     transparent 10px 16px
   );
   filter: url(#camera-hit-rough) drop-shadow(3px 4px 0 #b7192b)
-    drop-shadow(-2px -2px 0 #b7192b)
-    drop-shadow(0 0 3px #fff)
+    drop-shadow(-2px -2px 0 #b7192b) drop-shadow(0 0 3px #fff)
     drop-shadow(0 0 12px rgb(255 255 255 / 90%));
   animation: hitBurstPop 720ms cubic-bezier(0.15, 0.8, 0.25, 1) both;
   pointer-events: none;
@@ -670,7 +684,9 @@ html {
   font-family: "Mantou", iti, sans-serif;
   font-weight: 1000;
   -webkit-text-stroke: 4px #c7192d;
-  text-shadow: 3px 4px 0 #a51020, 0 0 8px #fff;
+  text-shadow:
+    3px 4px 0 #a51020,
+    0 0 8px #fff;
   transform-origin: center;
   pointer-events: none;
 }
@@ -739,21 +755,7 @@ html {
     transform: rotate(-18deg) scale(0.96);
   }
 }
-.camera_detection_status {
-  position: absolute;
-  top: 28px;
-  left: 50%;
-  z-index: 6;
-  width: max-content;
-  max-width: 90%;
-  padding: 10px 20px;
-  transform: translateX(-50%);
-  border-radius: 12px;
-  background: rgb(0 0 0 / 55%);
-  color: white;
-  font-size: 30px;
-  text-shadow: 0 2px 4px #000;
-}
+
 .game_stage::after {
   position: absolute;
   inset: 0;
@@ -795,12 +797,17 @@ body.answer-wrong.answer-right .game_stage::after {
     rgb(255 20 20 / 42%) 50% 100%
   );
 }
-body.answer-wrong:not(.answer-left):not(.answer-right) .game_stage::after {
+body.answer-wrong:not(.answer-left):not(.answer-right):not(.answer-no-movement)
+  .game_stage::after {
   background: radial-gradient(
     ellipse at 50% 50%,
     rgb(255 20 20 / 30%),
     transparent 68%
   );
+}
+body.answer-wrong.answer-no-movement:not(.answer-left):not(.answer-right)
+  .game_stage::after {
+  background: rgb(255 20 20 / 42%);
 }
 body.answer-correct .guide_crosshair {
   stroke: #28ff57;
