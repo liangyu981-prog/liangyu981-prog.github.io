@@ -3,20 +3,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const start_button = document.getElementById("mouseBtn");
   const camera_button = document.getElementById("cameraBtn");
   const next_button = document.getElementById("nextBtn");
-  const introButton = document.getElementById("gameIntroButton");
   const introPages = Array.from(document.querySelectorAll(".game_intro_page"));
   const introPrev = document.getElementById("gameIntroPrev");
   const introNext = document.getElementById("gameIntroNext");
   const introOverlay = document.getElementById("gameIntroOverlay");
   const introConfirm = document.getElementById("gameIntroConfirm");
-  if (
-    introButton &&
-    introPages.length &&
-    introPrev &&
-    introNext &&
-    introOverlay &&
-    introConfirm
-  ) {
+  let selectedGameDestination = "";
+  if (introPages.length && introPrev && introNext && introOverlay && introConfirm) {
     let introPageIndex = 0;
     const showIntroPage = (index) => {
       introPageIndex = (index + introPages.length) % introPages.length;
@@ -24,53 +17,49 @@ document.addEventListener("DOMContentLoaded", () => {
         page.hidden = pageIndex !== introPageIndex;
       });
     };
-    const closeIntro = () => {
-      introOverlay.hidden = true;
-      introButton.setAttribute("aria-expanded", "false");
-      introButton.focus();
-    };
-    introButton.setAttribute("aria-expanded", "false");
-    introButton.addEventListener("click", () => {
+    const openGameIntro = (destination) => {
+      selectedGameDestination = destination;
       showIntroPage(0);
+      const startPopup = document.querySelector(".popinfor4");
+      if (startPopup) startPopup.hidden = true;
       introOverlay.hidden = false;
-      introButton.setAttribute("aria-expanded", "true");
-    });
+      introConfirm.focus();
+    };
     introPrev.addEventListener("click", () =>
       showIntroPage(introPageIndex - 1),
     );
     introNext.addEventListener("click", () =>
       showIntroPage(introPageIndex + 1),
     );
-    introConfirm.addEventListener("click", closeIntro);
-    introOverlay.addEventListener("click", (event) => {
-      if (event.target === introOverlay) closeIntro();
+    introConfirm.addEventListener("click", () => {
+      if (selectedGameDestination) {
+        window.location.href = selectedGameDestination;
+      }
     });
     document.addEventListener("keydown", (event) => {
       if (introOverlay.hidden) return;
       if (event.key === "ArrowLeft") showIntroPage(introPageIndex - 1);
       if (event.key === "ArrowRight") showIntroPage(introPageIndex + 1);
-      if (event.key === "Escape") closeIntro();
     });
-    [introButton, introConfirm].forEach((button) => {
-      button.addEventListener("pointerdown", () =>
-        button.classList.add("is-active"),
-      );
-      ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(
-        (eventName) => {
-          button.addEventListener(eventName, () =>
-            button.classList.remove("is-active"),
-          );
-        },
-      );
+    introConfirm.addEventListener("pointerdown", () =>
+      introConfirm.classList.add("is-active"),
+    );
+    ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(
+      (eventName) => {
+        introConfirm.addEventListener(eventName, () =>
+          introConfirm.classList.remove("is-active"),
+        );
+      },
+    );
+    start_button?.addEventListener("click", (event) => {
+      event.preventDefault();
+      openGameIntro("./1_5_1_1.html");
+    });
+    camera_button?.addEventListener("click", (event) => {
+      event.preventDefault();
+      openGameIntro("./1_5_1_2.html");
     });
   }
-  start_button?.addEventListener("click", () => {
-    window.location.href = "1_5_1_1.html";
-  });
-
-  camera_button?.addEventListener("click", () => {
-    window.location.href = "1_5_1_2.html";
-  });
 
   next_button?.addEventListener("click", (event) => {
     event.preventDefault();
@@ -215,27 +204,38 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   };
 
-  bottle.addEventListener("pointerdown", (event) => {
-    if (ended) return;
-    event.preventDefault();
-    const point = stage_point(event);
-    drag_offset_x = point.x - bottle_x;
-    drag_offset_y = point.y - bottle_y;
-    active_pointer_id = event.pointerId;
-    bottle.setPointerCapture(event.pointerId);
-  });
+  if (camera_mode) {
+    bottle.addEventListener("pointerdown", (event) => {
+      if (ended) return;
+      event.preventDefault();
+      const point = stage_point(event);
+      drag_offset_x = point.x - bottle_x;
+      drag_offset_y = point.y - bottle_y;
+      active_pointer_id = event.pointerId;
+      bottle.setPointerCapture(event.pointerId);
+    });
 
-  bottle.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== active_pointer_id || ended) return;
-    const point = stage_point(event);
-    set_bottle_position(point.x - drag_offset_x, point.y - drag_offset_y);
-  });
+    bottle.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== active_pointer_id || ended) return;
+      const point = stage_point(event);
+      set_bottle_position(point.x - drag_offset_x, point.y - drag_offset_y);
+    });
 
-  const release_pointer = (event) => {
-    if (event.pointerId === active_pointer_id) active_pointer_id = null;
-  };
-  bottle.addEventListener("pointerup", release_pointer);
-  bottle.addEventListener("pointercancel", release_pointer);
+    const release_pointer = (event) => {
+      if (event.pointerId === active_pointer_id) active_pointer_id = null;
+    };
+    bottle.addEventListener("pointerup", release_pointer);
+    bottle.addEventListener("pointercancel", release_pointer);
+  } else {
+    stage.addEventListener("pointermove", (event) => {
+      if (ended) return;
+      const point = stage_point(event);
+      set_bottle_position(
+        point.x - CONFIG.bottle.width / 2,
+        point.y - CONFIG.bottle.height / 2,
+      );
+    });
+  }
 
   stage.addEventListener("bottlecontrolmove", (event) => {
     const x = event.detail && event.detail.x;

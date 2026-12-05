@@ -1,48 +1,47 @@
 // 開頭結尾的設置
 const mouseBtn = document.getElementById("mouseBtn");
 const cameraBtn = document.querySelector(".camera_button");
-const introButton = document.getElementById("gameIntroButton");
 const introPages = Array.from(document.querySelectorAll(".game_intro_page"));
 const introPrev = document.getElementById("gameIntroPrev");
 const introNext = document.getElementById("gameIntroNext");
 const introOverlay = document.getElementById("gameIntroOverlay");
 const introConfirm = document.getElementById("gameIntroConfirm");
-if (introButton && introPages.length && introPrev && introNext && introOverlay && introConfirm) {
-  let introPageIndex = 0;
-  const showIntroPage = (index) => {
-    introPageIndex = (index + introPages.length) % introPages.length;
-    introPages.forEach((page, pageIndex) => {
-      page.hidden = pageIndex !== introPageIndex;
-    });
-  };
-  const closeIntro = () => {
-    introOverlay.hidden = true;
-    introButton.setAttribute("aria-expanded", "false");
-    introButton.focus();
-  };
-  introButton.setAttribute("aria-expanded", "false");
-  introButton.addEventListener("click", () => {
-    showIntroPage(0);
-    introOverlay.hidden = false;
-    introButton.setAttribute("aria-expanded", "true");
+let selectedGameDestination = "";
+let introPageIndex = 0;
+const showIntroPage = (index) => {
+  introPageIndex = (index + introPages.length) % introPages.length;
+  introPages.forEach((page, pageIndex) => {
+    page.hidden = pageIndex !== introPageIndex;
   });
+};
+const openGameIntro = (destination) => {
+  selectedGameDestination = destination;
+  showIntroPage(0);
+  const startPopup = document.querySelector(".popinfor1");
+  if (startPopup) startPopup.hidden = true;
+  introOverlay.hidden = false;
+  introConfirm.focus();
+};
+if (introPages.length && introPrev && introNext && introOverlay && introConfirm) {
   introPrev.addEventListener("click", () => showIntroPage(introPageIndex - 1));
   introNext.addEventListener("click", () => showIntroPage(introPageIndex + 1));
-  introConfirm.addEventListener("click", closeIntro);
-  introOverlay.addEventListener("click", (event) => {
-    if (event.target === introOverlay) closeIntro();
+  introConfirm.addEventListener("click", () => {
+    if (selectedGameDestination) {
+      window.location.href = selectedGameDestination;
+    }
   });
   document.addEventListener("keydown", (event) => {
     if (introOverlay.hidden) return;
     if (event.key === "ArrowLeft") showIntroPage(introPageIndex - 1);
     if (event.key === "ArrowRight") showIntroPage(introPageIndex + 1);
-    if (event.key === "Escape") closeIntro();
   });
-  [introButton, introConfirm].forEach((button) => {
-    button.addEventListener("pointerdown", () => button.classList.add("is-active"));
-    ["pointerup", "pointercancel", "pointerleave", "blur"].forEach((eventName) => {
-      button.addEventListener(eventName, () => button.classList.remove("is-active"));
-    });
+  introConfirm.addEventListener("pointerdown", () =>
+    introConfirm.classList.add("is-active"),
+  );
+  ["pointerup", "pointercancel", "pointerleave", "blur"].forEach((eventName) => {
+    introConfirm.addEventListener(eventName, () =>
+      introConfirm.classList.remove("is-active"),
+    );
   });
 }
 const nextBtn = document.getElementById("nextBtn");
@@ -117,20 +116,15 @@ function restartGifAnimation(image, source = image.getAttribute("src")) {
 
 if (mouseBtn) {
   mouseBtn.addEventListener("click", (e) => {
-    // Prevent the default action so navigation can happen after the press feedback.
     e.preventDefault();
-    setTimeout(() => {
-      window.location.href = "1_2_1_1.html";
-    }, 200);
+    openGameIntro("./1_2_1_1.html");
   });
 }
 
 if (cameraBtn) {
   cameraBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    setTimeout(() => {
-      window.location.href = "1_2_1_2.html";
-    }, 200);
+    openGameIntro("./1_2_1_2.html");
   });
 }
 

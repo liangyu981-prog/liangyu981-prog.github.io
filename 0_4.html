@@ -24,17 +24,7 @@
           aria-label="start_button"
         ></button>
       </div>
-      <!-- 遊戲介紹按鈕；位置與尺寸在 level3_style.css 調整。 -->
-      <button
-        class="game_intro_button"
-        id="gameIntroButton"
-        type="button"
-        aria-label="遊戲介紹"
-        aria-haspopup="dialog"
-        aria-controls="gameIntroDialog"
-      ></button>
-
-      <!-- 遊戲介紹遮罩預設隱藏；關閉後不攔截主畫面或開始按鈕的操作。 -->
+      <!-- 按下開始後顯示遊戲介紹。 -->
       <div class="game_intro_overlay" id="gameIntroOverlay" hidden>
         <section
           class="game_intro_dialog"
@@ -53,20 +43,12 @@
             alt="雞群從洞穴中出現的遊戲示意圖"
           />
 
-          <!-- 關閉圖案：img/x.png；點擊後關閉介紹視窗。 -->
-          <button
-            class="game_intro_close"
-            id="gameIntroClose"
-            type="button"
-            aria-label="關閉遊戲介紹"
-          ></button>
-
           <!-- 確認按鈕：img/iknow_button_default.png 與 iknow_button_active.png。 -->
           <button
             class="game_intro_confirm"
             id="gameIntroConfirm"
             type="button"
-            aria-label="我雞道了，關閉遊戲介紹"
+            aria-label="我雞道了，開始遊戲"
           ></button>
         </section>
       </div>

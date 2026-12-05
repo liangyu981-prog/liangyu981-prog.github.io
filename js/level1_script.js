@@ -2,48 +2,27 @@
 document.addEventListener("DOMContentLoaded", () => {
   const startBtn = document.getElementById("startBtn");
   const nextBtn = document.getElementById("nextBtn");
-  const gameIntroButton = document.getElementById("gameIntroButton");
+  const startPopup = document.querySelector(".popinfor");
   const gameIntroOverlay = document.getElementById("gameIntroOverlay");
   const gameIntroConfirm = document.getElementById("gameIntroConfirm");
 
-  if (
-    gameIntroButton &&
-    gameIntroOverlay &&
-    gameIntroConfirm
-  ) {
-    const closeGameIntro = () => {
-      gameIntroOverlay.hidden = true;
-      gameIntroButton.setAttribute("aria-expanded", "false");
-      gameIntroButton.focus();
-    };
-
-    gameIntroButton.setAttribute("aria-expanded", "false");
-    gameIntroButton.addEventListener("click", () => {
+  if (startBtn && gameIntroOverlay && gameIntroConfirm) {
+    startBtn.addEventListener("click", () => {
+      if (startPopup) startPopup.hidden = true;
       gameIntroOverlay.hidden = false;
-      gameIntroButton.setAttribute("aria-expanded", "true");
-    });
-    gameIntroConfirm.addEventListener("click", closeGameIntro);
-    gameIntroOverlay.addEventListener("click", (event) => {
-      if (event.target === gameIntroOverlay) closeGameIntro();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !gameIntroOverlay.hidden) {
-        closeGameIntro();
-      }
+      gameIntroConfirm.focus();
     });
 
-    [gameIntroButton, gameIntroConfirm].forEach((button) => {
-      button.addEventListener("pointerdown", () => {
-        button.classList.add("is-active");
-      });
-      ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(
-        (eventName) => {
-          button.addEventListener(eventName, () => {
-            button.classList.remove("is-active");
-          });
-        },
-      );
+    gameIntroConfirm.addEventListener("pointerdown", () => {
+      gameIntroConfirm.classList.add("is-active");
     });
+    ["pointerup", "pointercancel", "pointerleave", "blur"].forEach(
+      (eventName) => {
+        gameIntroConfirm.addEventListener(eventName, () => {
+          gameIntroConfirm.classList.remove("is-active");
+        });
+      },
+    );
   }
 
   const startButtonClock = new Audio("./audio/clock.mp3");
@@ -82,8 +61,8 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log(`[Level 1 結尾] 本關 ${level_score} 分，顯示 ${ending_result} 結尾`);
   }
 
-  if (startBtn) {
-    startBtn.addEventListener("click", (e) => {
+  if (startBtn && gameIntroConfirm) {
+    gameIntroConfirm.addEventListener("click", (e) => {
       // Prevent the default action so navigation can happen after the press feedback.
       e.preventDefault();
       sessionStorage.setItem("startButtonClockResume", "1");
