@@ -228,31 +228,6 @@ html {
   background-image: url("./../img/start_button_active.png");
 }
 
-/*
- * Level 1 遊戲介紹按鈕：可直接調整 top、left、width、height。
- * 預設圖檔：img/game_intor_button_default.png（檔名沿用既有素材拼法）。
- * 按住圖檔：img/game_intro_begin_button_active.png。
- */
-.game_intro_button {
-  position: absolute;
-  bottom: 100px;
-  right: 82px;
-  width: 220px;
-  height: 100px;
-  z-index: 10;
-  border: 0;
-  padding: 0;
-  background: transparent url("./../img/game_intor_button_default.png") center /
-    contain no-repeat;
-  cursor: pointer;
-}
-
-.game_intro_button:active,
-.game_intro_button.is-active {
-  background-image: url("./../img/game_intro_begin_button_active.png");
-}
-
-.game_intro_button:focus-visible,
 .game_intro_confirm:focus-visible {
   outline: 4px solid #b70600;
   outline-offset: 4px;

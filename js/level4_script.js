@@ -6,35 +6,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const ending_popup_overlay = document.getElementById(
     "level4EndingPopupOverlay",
   );
-  const game_intro_button = document.getElementById("gameIntroButton");
   const game_intro_overlay = document.getElementById("gameIntroOverlay");
   const game_intro_confirm = document.getElementById("gameIntroConfirm");
+  const start_popup = document.querySelector(".popinfor4");
   const jane_dan_sound = new Audio("./audio/janeDan.mp3");
   jane_dan_sound.preload = "auto";
   // 修改音檔開頭裁切秒數：調整此數值；0.8 代表跳過前 0.8 秒。
   const jane_dan_start_offset_seconds = 0.8;
 
-  if (game_intro_button && game_intro_overlay && game_intro_confirm) {
-    const close_game_intro = () => {
-      game_intro_overlay.hidden = true;
-      game_intro_button.setAttribute("aria-expanded", "false");
-      game_intro_button.focus();
-    };
-
-    game_intro_button.setAttribute("aria-expanded", "false");
-    game_intro_button.addEventListener("click", () => {
+  if (startBtn && game_intro_overlay && game_intro_confirm) {
+    startBtn.addEventListener("click", () => {
+      if (start_popup) start_popup.hidden = true;
       game_intro_overlay.hidden = false;
-      game_intro_button.setAttribute("aria-expanded", "true");
       game_intro_confirm.focus();
-    });
-    game_intro_confirm.addEventListener("click", close_game_intro);
-    game_intro_overlay.addEventListener("click", (event) => {
-      if (event.target === game_intro_overlay) close_game_intro();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !game_intro_overlay.hidden) {
-        close_game_intro();
-      }
     });
   }
   if (ending_popup && ending_popup_overlay) {
@@ -92,8 +76,8 @@ document.addEventListener("DOMContentLoaded", () => {
     audio.load();
   });
 
-  if (startBtn) {
-    startBtn.addEventListener("click", (e) => {
+  if (startBtn && game_intro_confirm) {
+    game_intro_confirm.addEventListener("click", (e) => {
       // Prevent the default action so navigation can happen after the press feedback.
       e.preventDefault();
 

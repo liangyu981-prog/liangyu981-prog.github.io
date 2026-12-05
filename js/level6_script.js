@@ -1,6 +1,17 @@
 document.addEventListener("DOMContentLoaded", () => {
   const startButton = document.getElementById("startBtn");
   const nextButton = document.getElementById("nextBtn");
+  const gameIntroOverlay = document.getElementById("gameIntroOverlay");
+  const gameIntroConfirm = document.getElementById("gameIntroConfirm");
+  const startPopup = document.querySelector(".popinfor6");
+
+  if (startButton && gameIntroOverlay && gameIntroConfirm) {
+    startButton.addEventListener("click", () => {
+      if (startPopup) startPopup.hidden = true;
+      gameIntroOverlay.hidden = false;
+      gameIntroConfirm.focus();
+    });
+  }
 
   const endingPopup = document.querySelector(".popwidow7");
   const endingPopupOverlay = document.getElementById(
@@ -40,8 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  if (startButton) {
-    startButton.addEventListener("click", (event) => {
+  if (startButton && gameIntroConfirm) {
+    gameIntroConfirm.addEventListener("click", (event) => {
       event.preventDefault();
       localStorage.setItem("level6Score", "0");
       sessionStorage.removeItem("level6EndingScore");
@@ -299,34 +310,3 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("pointercancel", cancelDrag);
 });
-const game_intro_button = document.getElementById("gameIntroButton");
-const game_intro_overlay = document.getElementById("gameIntroOverlay");
-const game_intro_confirm = document.getElementById("gameIntroConfirm");
-const jane_dan_sound = new Audio("./audio/janeDan.mp3");
-jane_dan_sound.preload = "auto";
-// 修改音檔開頭裁切秒數：調整此數值；0.8 代表跳過前 0.8 秒。
-const jane_dan_start_offset_seconds = 0.8;
-
-if (game_intro_button && game_intro_overlay && game_intro_confirm) {
-  const close_game_intro = () => {
-    game_intro_overlay.hidden = true;
-    game_intro_button.setAttribute("aria-expanded", "false");
-    game_intro_button.focus();
-  };
-
-  game_intro_button.setAttribute("aria-expanded", "false");
-  game_intro_button.addEventListener("click", () => {
-    game_intro_overlay.hidden = false;
-    game_intro_button.setAttribute("aria-expanded", "true");
-    game_intro_confirm.focus();
-  });
-  game_intro_confirm.addEventListener("click", close_game_intro);
-  game_intro_overlay.addEventListener("click", (event) => {
-    if (event.target === game_intro_overlay) close_game_intro();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !game_intro_overlay.hidden) {
-      close_game_intro();
-    }
-  });
-}

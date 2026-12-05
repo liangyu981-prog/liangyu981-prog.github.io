@@ -3,33 +3,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const next_button = document.getElementById("nextBtn");
   const start_button = document.getElementById("startBtn");
   const stop_button = document.getElementById("stopBtn");
-  const game_intro_button = document.getElementById("gameIntroButton");
   const game_intro_overlay = document.getElementById("gameIntroOverlay");
   const game_intro_confirm = document.getElementById("gameIntroConfirm");
-  const game_intro_close = document.getElementById("gameIntroClose");
+  const start_popup = document.querySelector(".popinfor2");
 
-  if (game_intro_button && game_intro_overlay && game_intro_confirm) {
-    const close_game_intro = () => {
-      game_intro_overlay.hidden = true;
-      game_intro_button.setAttribute("aria-expanded", "false");
-      game_intro_button.focus();
-    };
-
-    game_intro_button.setAttribute("aria-expanded", "false");
-    game_intro_button.addEventListener("click", () => {
+  if (start_button && game_intro_overlay && game_intro_confirm) {
+    start_button.addEventListener("click", () => {
+      if (start_popup) start_popup.hidden = true;
       game_intro_overlay.hidden = false;
-      game_intro_button.setAttribute("aria-expanded", "true");
       game_intro_confirm.focus();
-    });
-    game_intro_confirm.addEventListener("click", close_game_intro);
-    if (game_intro_close) game_intro_close.addEventListener("click", close_game_intro);
-    game_intro_overlay.addEventListener("click", (event) => {
-      if (event.target === game_intro_overlay) close_game_intro();
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !game_intro_overlay.hidden) {
-        close_game_intro();
-      }
     });
   }
 
@@ -42,8 +24,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (start_button) {
-    start_button.addEventListener("click", (event) => {
+  if (start_button && game_intro_confirm) {
+    game_intro_confirm.addEventListener("click", (event) => {
       event.preventDefault();
       localStorage.setItem("level2Score", "0");
       setTimeout(() => {

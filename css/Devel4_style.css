@@ -235,19 +235,15 @@ html {
   height: 150px;
 }
 
-/* 瓶子 GIF 是完整舞台畫布；此容器只裁出瓶子圖案供拖曳。 */
+/* 瓶子 GIF 是完整舞台畫布；此容器只裁出瓶子圖案供控制。 */
 .game_mode .bottle_drag {
   position: absolute;
   z-index: 5;
   width: 390px;
   height: 430px;
   overflow: hidden;
-  cursor: grab;
+  cursor: default;
   touch-action: none;
-}
-
-.game_mode .bottle_drag:active {
-  cursor: grabbing;
 }
 
 .game_mode.camera_mode .bottle_drag {
@@ -262,6 +258,10 @@ html {
 .game_mode.camera_mode.camera_unavailable .bottle_drag {
   cursor: grab;
   pointer-events: auto;
+}
+
+.game_mode.camera_mode.camera_unavailable .bottle_drag:active {
+  cursor: grabbing;
 }
 
 .game_mode .bottle_drag img {
