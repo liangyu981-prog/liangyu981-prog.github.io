@@ -126,12 +126,13 @@
         };
 
         window.startGlobalBgm = () => {
-          if (bgmStarted) return;
           bgmStarted = true;
           sessionStorage.setItem("globalBgmActive", "1");
           sessionStorage.setItem("globalBgmPosition", "0");
           bgm.preload = "auto";
           bgm.src = "./audio/BGM.mp3";
+          bgm.pause();
+          bgm.currentTime = 0;
           bgm.play().catch(keepBgmPlaying);
         };
 

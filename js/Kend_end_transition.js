@@ -1,4 +1,45 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  const pagePath = location.pathname;
+  const shouldPlayEndEating =
+    pagePath.endsWith("/0_8_0.html") || pagePath.endsWith("/1_5_1.html");
+
+  if (shouldPlayEndEating) {
+    const playEndEating = () => {
+      window.dispatchEvent(new Event("global-bgm-stop"));
+      const endEatingAudio = new Audio("./audio/end_eating.mp3");
+      endEatingAudio
+        .play()
+        .then(() => {
+          if (!pagePath.endsWith("/0_8_0.html")) return;
+          window.setTimeout(() => {
+            endEatingAudio.pause();
+            const deskSlapAudio = new Audio("./audio/desk_slap.mp3");
+            deskSlapAudio.play().catch((error) => {
+              console.error("Failed to play desk slap audio:", error);
+            });
+          const deskSlap2Audio = new Audio("./audio/desk_slap_2.wav");
+          deskSlap2Audio.play().catch((error) => {
+            console.error("Failed to play second desk slap audio:", error);
+          });
+            window.setTimeout(() => {
+              endEatingAudio.play().catch((error) => {
+                console.error("Failed to resume ending audio:", error);
+              });
+            }, 1500);
+          }, 9300);
+        })
+        .catch((error) => {
+          console.error("Failed to play ending audio:", error);
+        });
+    };
+
+    if (pagePath.endsWith("/1_5_1.html")) {
+      window.setTimeout(playEndEating, 7500);
+    } else {
+      playEndEating();
+    }
+  }
+
   const feedbackPage = preloadFeedbackPage();
   const animation = document.querySelector(".end_animation");
   const animationUrl =
@@ -59,35 +100,43 @@ function preloadFeedbackPage() {
 
   const ready = new Promise((resolve) => {
     const timeout = window.setTimeout(() => resolve(false), 10000);
-    frame.addEventListener("load", async () => {
-      try {
-        const innerDocument = frame.contentDocument;
-        if (innerDocument.documentElement.dataset.feedbackReady !== "true") {
-          await new Promise((feedbackReady) => {
-            innerDocument.defaultView.addEventListener(
-              "feedback-ready",
-              feedbackReady,
-              { once: true },
-            );
-          });
+    frame.addEventListener(
+      "load",
+      async () => {
+        try {
+          const innerDocument = frame.contentDocument;
+          if (innerDocument.documentElement.dataset.feedbackReady !== "true") {
+            await new Promise((feedbackReady) => {
+              innerDocument.defaultView.addEventListener(
+                "feedback-ready",
+                feedbackReady,
+                { once: true },
+              );
+            });
+          }
+          await Promise.all(
+            Array.from(innerDocument.images, (image) =>
+              image.decode?.().catch(() => null),
+            ),
+          );
+          await innerDocument.fonts?.ready;
+          window.clearTimeout(timeout);
+          resolve(true);
+        } catch {
+          window.clearTimeout(timeout);
+          resolve(false);
         }
-        await Promise.all(
-          Array.from(innerDocument.images, (image) =>
-            image.decode?.().catch(() => null),
-          ),
-        );
-        await innerDocument.fonts?.ready;
-        window.clearTimeout(timeout);
-        resolve(true);
-      } catch {
+      },
+      { once: true },
+    );
+    frame.addEventListener(
+      "error",
+      () => {
         window.clearTimeout(timeout);
         resolve(false);
-      }
-    }, { once: true });
-    frame.addEventListener("error", () => {
-      window.clearTimeout(timeout);
-      resolve(false);
-    }, { once: true });
+      },
+      { once: true },
+    );
   });
 
   frame.src = "./0_8_1.html?preload-transition=1";

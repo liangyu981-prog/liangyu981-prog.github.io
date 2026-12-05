@@ -216,6 +216,19 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   function openModal() {
+    const certificateSound =
+      score >= 80
+        ? "certificate_good.mp3"
+        : score >= 65
+          ? "certificate_normal.mp3"
+          : score >= 30
+            ? "certificate_bad.mp3"
+            : "certificate_fail.mp3";
+    const audio = new Audio(`./audio/${certificateSound}`);
+    audio.play().catch((error) => {
+      console.error("Failed to play certificate audio:", error);
+    });
+
     modal.hidden = false;
     modal.classList.remove("is_open");
     requestAnimationFrame(() => modal.classList.add("is_open"));
