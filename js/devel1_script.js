@@ -2,8 +2,6 @@
 const mouseBtn = document.getElementById("mouseBtn");
 const cameraBtn = document.querySelector(".camera_button");
 const introPages = Array.from(document.querySelectorAll(".game_intro_page"));
-const introPrev = document.getElementById("gameIntroPrev");
-const introNext = document.getElementById("gameIntroNext");
 const introOverlay = document.getElementById("gameIntroOverlay");
 const introConfirm = document.getElementById("gameIntroConfirm");
 let selectedGameDestination = "";
@@ -14,26 +12,19 @@ const showIntroPage = (index) => {
     page.hidden = pageIndex !== introPageIndex;
   });
 };
-const openGameIntro = (destination) => {
+const openGameIntro = (destination, pageIndex) => {
   selectedGameDestination = destination;
-  showIntroPage(0);
+  showIntroPage(pageIndex);
   const startPopup = document.querySelector(".popinfor1");
   if (startPopup) startPopup.hidden = true;
   introOverlay.hidden = false;
   introConfirm.focus();
 };
-if (introPages.length && introPrev && introNext && introOverlay && introConfirm) {
-  introPrev.addEventListener("click", () => showIntroPage(introPageIndex - 1));
-  introNext.addEventListener("click", () => showIntroPage(introPageIndex + 1));
+if (introPages.length && introOverlay && introConfirm) {
   introConfirm.addEventListener("click", () => {
     if (selectedGameDestination) {
       window.location.href = selectedGameDestination;
     }
-  });
-  document.addEventListener("keydown", (event) => {
-    if (introOverlay.hidden) return;
-    if (event.key === "ArrowLeft") showIntroPage(introPageIndex - 1);
-    if (event.key === "ArrowRight") showIntroPage(introPageIndex + 1);
   });
   introConfirm.addEventListener("pointerdown", () =>
     introConfirm.classList.add("is-active"),
@@ -117,14 +108,14 @@ function restartGifAnimation(image, source = image.getAttribute("src")) {
 if (mouseBtn) {
   mouseBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    openGameIntro("./1_2_1_1.html");
+    openGameIntro("./1_2_1_1.html", 1);
   });
 }
 
 if (cameraBtn) {
   cameraBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    openGameIntro("./1_2_1_2.html");
+    openGameIntro("./1_2_1_2.html", 0);
   });
 }
 
