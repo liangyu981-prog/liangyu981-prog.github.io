@@ -10,6 +10,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const start_popup = document.querySelector(".popinfor4");
   const jane_dan_sound = new Audio("./audio/janeDan.mp3");
   jane_dan_sound.preload = "auto";
+  const cut_sounds = [1, 2, 3, 4].map((number) => {
+    const audio = new Audio(`./audio/Cut04-${number}.mp3`);
+    audio.preload = "auto";
+    return audio;
+  });
   // 修改音檔開頭裁切秒數：調整此數值；0.8 代表跳過前 0.8 秒。
   const jane_dan_start_offset_seconds = 0.8;
 
@@ -118,7 +123,19 @@ document.addEventListener("DOMContentLoaded", () => {
   let guideTimer;
   let guideFlashInterval;
   let guidePulseInterval;
+  let lastCutSoundAt = 0;
   instruction.textContent = "按下左鍵畫下第一刀吧！";
+
+  function playRandomCutSound() {
+    const now = performance.now();
+    if (now - lastCutSoundAt < 600) return;
+    lastCutSoundAt = now;
+    const cut_sound = cut_sounds[Math.floor(Math.random() * cut_sounds.length)];
+    cut_sound.currentTime = 0;
+    cut_sound.play().catch((error) => {
+      console.error("Failed to play chicken cutting sound:", error);
+    });
+  }
 
   function getTargetRadius(angle) {
     const position =
@@ -192,6 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     isDrawing = true;
+    playRandomCutSound();
     points.push(point);
     context.beginPath();
     context.moveTo(point.x, point.y);
@@ -244,6 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!isDrawing || isFinished) return;
     event.preventDefault();
     addDrawingPoint(getPoint(event));
+    playRandomCutSound();
   }
 
   function addDrawingPoint(point) {

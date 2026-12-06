@@ -253,12 +253,8 @@ beginButton.addEventListener("click", () => {
   beginButtonAudio.play().catch((error) => {
     console.error("Failed to play begin button audio:", error);
   });
-  window.setTimeout(() => {
-    menuAudio.currentTime = 0;
-    menuAudio.play().catch((error) => {
-      console.error("Failed to play menu audio:", error);
-    });
-  }, 3000);
+  menuAudio.pause();
+  menuAudio.currentTime = 0;
   clearTimeout(buttonRevealTimer);
   buttonRevealTimer = null;
   clearTimeout(parallaxIdleTimer);
