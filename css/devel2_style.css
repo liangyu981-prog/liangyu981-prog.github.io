@@ -181,8 +181,8 @@ html {
 }
 .next_button {
   position: absolute;
-  left: 1258px;
-  bottom: 184px;
+  left: 1225px;
+  bottom: 220px;
   width: 180px;
   height: 80px;
   border: none;
@@ -276,12 +276,17 @@ html {
 .game_intro_demo {
   position: absolute;
   top: 180px;
-  left: 54%;
+  left: 60%;
   width: 770px;
   height: auto;
   transform: translateX(-50%);
   object-fit: contain;
   z-index: 2;
+}
+/* 兩張底圖的白紙中心都在畫布約 54% 的位置。 */
+.game_intro_page[data-intro-page="0"] .game_intro_demo,
+.game_intro_page[data-intro-page="1"] .game_intro_demo {
+  left: 54%;
 }
 /* 介紹頁箭頭微調區：獨立調整 top、left/right、font-size、width、height。 */
 .game_intro_arrow {
