@@ -42,6 +42,116 @@
   let animationId = 0;
   let timerId = 0;
   let scoreId = 0;
+  let feedbackState = null;
+  let feedbackHideTimer = null;
+  let feedbackFadeTimer = null;
+  let feedbackUpdateTimer = null;
+  let pendingFeedback = null;
+  let feedbackAnchor = null;
+
+  const positionFeedbackAtAnchor = () => {
+    if (!feedbackAnchor) {
+      feedback.style.left = "";
+      feedback.style.top = "";
+      return;
+    }
+    feedback.style.left = `${feedbackAnchor.x}px`;
+    feedback.style.top = `${Math.max(60, feedbackAnchor.y - 100)}px`;
+  };
+
+  const stampFeedback = () => {
+    window.clearTimeout(feedbackHideTimer);
+    window.clearTimeout(feedbackFadeTimer);
+    const rotation = Math.random() * 30 - 15;
+    feedback.style.setProperty("--feedback-rotation", `${rotation.toFixed(1)}deg`);
+    positionFeedbackAtAnchor();
+    feedback.classList.remove("is-fading");
+    feedback.classList.add("is-visible");
+    feedback.classList.remove("is-stamping");
+    void feedback.offsetWidth;
+    feedback.classList.add("is-stamping");
+    feedbackHideTimer = window.setTimeout(() => {
+      feedbackHideTimer = null;
+      feedback.classList.remove("is-stamping");
+      feedback.classList.add("is-fading");
+      feedbackFadeTimer = window.setTimeout(() => {
+        feedback.classList.remove("is-visible", "is-fading");
+        feedbackFadeTimer = null;
+      }, 220);
+    }, 1500);
+  };
+
+  const setFeedback = (text, state = text, visible = true) => {
+    const textChanged = feedback.textContent !== text;
+    const stateChanged = state !== feedbackState;
+    if (!visible) {
+      window.clearTimeout(feedbackHideTimer);
+      window.clearTimeout(feedbackFadeTimer);
+      window.clearTimeout(feedbackUpdateTimer);
+      feedbackHideTimer = null;
+      feedbackFadeTimer = null;
+      feedbackUpdateTimer = null;
+      pendingFeedback = null;
+      feedback.textContent = text;
+      feedbackState = state;
+      if (textChanged) {
+        const rotation = Math.random() * 30 - 15;
+        feedback.style.setProperty("--feedback-rotation", `${rotation.toFixed(1)}deg`);
+      }
+      feedback.classList.remove("is-visible");
+      feedback.classList.remove("is-stamping", "is-fading");
+      return;
+    }
+    if (state === "fist-confirming") {
+      window.clearTimeout(feedbackHideTimer);
+      window.clearTimeout(feedbackFadeTimer);
+      window.clearTimeout(feedbackUpdateTimer);
+      feedbackHideTimer = null;
+      feedbackFadeTimer = null;
+      feedbackUpdateTimer = null;
+      pendingFeedback = null;
+      feedback.textContent = text;
+      feedbackState = state;
+      if (textChanged) {
+        const rotation = Math.random() * 30 - 15;
+        feedback.style.setProperty("--feedback-rotation", `${rotation.toFixed(1)}deg`);
+      }
+      feedback.classList.remove("is-fading");
+      feedback.classList.add("is-visible");
+      feedback.classList.remove("is-stamping");
+      return;
+    }
+    const shouldStamp = textChanged || stateChanged || pendingFeedback;
+    if (!shouldStamp) return;
+    pendingFeedback = { text, state };
+    if (feedbackUpdateTimer !== null) return;
+    const scheduleStamp = () => {
+      feedbackUpdateTimer = window.setTimeout(() => {
+        feedbackUpdateTimer = null;
+        const latest = pendingFeedback;
+        pendingFeedback = null;
+        if (!latest) return;
+        feedback.textContent = latest.text;
+        feedbackState = latest.state;
+        stampFeedback();
+      }, 0);
+    };
+
+    if (feedback.classList.contains("is-visible")) {
+      window.clearTimeout(feedbackHideTimer);
+      window.clearTimeout(feedbackFadeTimer);
+      feedbackHideTimer = null;
+      feedback.classList.remove("is-stamping");
+      feedback.classList.add("is-fading");
+      feedbackUpdateTimer = window.setTimeout(() => {
+        feedback.classList.remove("is-visible", "is-fading");
+        feedbackUpdateTimer = null;
+        scheduleStamp();
+      }, 220);
+    } else {
+      scheduleStamp();
+    }
+  };
 
   const renderScore = () => {
     if (scoreDisplay) scoreDisplay.textContent = `分數：${score}`;
@@ -54,6 +164,13 @@
     const x = (event.clientX - bounds.left) / scaleX;
     const y = (event.clientY - bounds.top) / scaleY;
     playerX = x;
+    feedbackAnchor = feedbackAnchor
+      ? {
+          x: feedbackAnchor.x * 0.72 + x * 0.28,
+          y: feedbackAnchor.y * 0.72 + y * 0.28,
+        }
+      : { x, y };
+    positionFeedbackAtAnchor();
     pestle.style.transform = `translate3d(${x}px, ${y - 350}px, 0) translate(-50%, -50%)`;
   };
 
@@ -101,9 +218,11 @@
     cowGuide.classList.toggle("is_missing", !onTarget);
     score = Math.max(minScore, Math.min(maxScore, score + (onTarget ? 1 : -1)));
     renderScore();
-    feedback.textContent = onTarget
-      ? "跟上了！繼續保持！"
-      : "還沒跟上，繼續追上牛！";
+    setFeedback(
+      onTarget ? "跟上了！繼續保持！" : "還沒跟上，繼續追上牛！",
+      onTarget ? "following" : "missing",
+      playerX !== null,
+    );
   };
 
   const finishGame = () => {
@@ -113,7 +232,7 @@
     window.clearInterval(timerId);
     window.clearInterval(scoreId);
     if (timerDisplay) timerDisplay.textContent = "剩餘時間：0 秒";
-    feedback.textContent = "遊戲結束";
+    setFeedback("遊戲結束", "finished");
     const previousTotal = Number(localStorage.getItem("totalScore") ?? "0");
     const currentTotal = Number.isFinite(previousTotal) ? previousTotal : 0;
     const newTotal = currentTotal + score;
@@ -138,7 +257,8 @@
     running = true;
     renderScore();
     if (timerDisplay) timerDisplay.textContent = `剩餘時間：${secondsLeft} 秒`;
-    feedback.textContent = "準備開始";
+    feedbackState = null;
+    setFeedback("準備開始", "ready", false);
     cow.style.transform = "translate3d(0, 0, 0) scaleX(-1)";
     cowGuide.style.transform = `translate3d(${cow.clientWidth / 2 - 56}px, 0, 0) translateX(-50%)`;
     animationId = window.requestAnimationFrame(animateMarker);

@@ -45,6 +45,125 @@ let cameraStream;
 let animationId;
 let timerId;
 let scoreId;
+let feedbackState = null;
+let feedbackHideTimer = null;
+let feedbackFadeTimer = null;
+let feedbackUpdateTimer = null;
+let pendingFeedback = null;
+let feedbackAnchorPoint = null;
+
+function positionFeedbackAtHand() {
+  if (!feedbackAnchorPoint) {
+    feedback.style.left = "";
+    feedback.style.top = "";
+    return;
+  }
+  feedback.style.left = `${feedbackAnchorPoint.x}px`;
+  feedback.style.top = `${Math.max(60, feedbackAnchorPoint.y - 100)}px`;
+}
+
+function stampFeedback() {
+  window.clearTimeout(feedbackHideTimer);
+  window.clearTimeout(feedbackFadeTimer);
+  const rotation = Math.random() * 30 - 15;
+  feedback.style.setProperty(
+    "--feedback-rotation",
+    `${rotation.toFixed(1)}deg`,
+  );
+  positionFeedbackAtHand();
+  feedback.classList.remove("is-fading");
+  feedback.classList.add("is-visible");
+  feedback.classList.remove("is-stamping");
+  void feedback.offsetWidth;
+  feedback.classList.add("is-stamping");
+  feedbackHideTimer = window.setTimeout(() => {
+    feedbackHideTimer = null;
+    feedback.classList.remove("is-stamping");
+    feedback.classList.add("is-fading");
+    feedbackFadeTimer = window.setTimeout(() => {
+      feedback.classList.remove("is-visible", "is-fading");
+      feedbackFadeTimer = null;
+    }, 220);
+  }, 1500);
+}
+
+function setFeedback(text, state = text, visible = true) {
+  const textChanged = feedback.textContent !== text;
+  const stateChanged = state !== feedbackState;
+  if (!visible) {
+    window.clearTimeout(feedbackHideTimer);
+    window.clearTimeout(feedbackFadeTimer);
+    window.clearTimeout(feedbackUpdateTimer);
+    feedbackHideTimer = null;
+    feedbackFadeTimer = null;
+    feedbackUpdateTimer = null;
+    pendingFeedback = null;
+    feedback.textContent = text;
+    feedbackState = state;
+    if (textChanged) {
+      const rotation = Math.random() * 30 - 15;
+      feedback.style.setProperty(
+        "--feedback-rotation",
+        `${rotation.toFixed(1)}deg`,
+      );
+    }
+    feedback.classList.remove("is-visible");
+    feedback.classList.remove("is-stamping", "is-fading");
+    return;
+  }
+  if (state === "fist-confirming") {
+    window.clearTimeout(feedbackHideTimer);
+    window.clearTimeout(feedbackFadeTimer);
+    window.clearTimeout(feedbackUpdateTimer);
+    feedbackHideTimer = null;
+    feedbackFadeTimer = null;
+    feedbackUpdateTimer = null;
+    pendingFeedback = null;
+    feedback.textContent = text;
+    feedbackState = state;
+    if (textChanged) {
+      const rotation = Math.random() * 30 - 15;
+      feedback.style.setProperty(
+        "--feedback-rotation",
+        `${rotation.toFixed(1)}deg`,
+      );
+    }
+    feedback.classList.remove("is-fading");
+    feedback.classList.add("is-visible");
+    feedback.classList.remove("is-stamping");
+    return;
+  }
+  const shouldStamp = textChanged || stateChanged || pendingFeedback;
+  if (!shouldStamp) return;
+  pendingFeedback = { text, state };
+  if (feedbackUpdateTimer !== null) return;
+  const scheduleStamp = () => {
+    feedbackUpdateTimer = window.setTimeout(() => {
+      feedbackUpdateTimer = null;
+      const latest = pendingFeedback;
+      pendingFeedback = null;
+      if (!latest) return;
+      feedback.textContent = latest.text;
+      feedbackState = latest.state;
+      stampFeedback();
+    }, 0);
+  };
+
+  if (feedback.classList.contains("is-visible")) {
+    window.clearTimeout(feedbackHideTimer);
+    window.clearTimeout(feedbackFadeTimer);
+    feedbackHideTimer = null;
+    feedback.classList.remove("is-stamping");
+    feedback.classList.add("is-fading");
+    feedbackUpdateTimer = window.setTimeout(() => {
+      feedback.classList.remove("is-visible", "is-fading");
+      feedbackUpdateTimer = null;
+      scheduleStamp();
+    }, 220);
+  } else {
+    scheduleStamp();
+  }
+}
 
 function distanceBetween(first, second) {
   return Math.hypot(first.x - second.x, first.y - second.y);
@@ -142,12 +261,15 @@ function updateScore() {
   cowGuide.classList.toggle("is_missing", !onTarget);
   score = Math.max(minScore, Math.min(maxScore, score + (onTarget ? 1 : -1)));
   renderScore();
-  feedback.textContent =
+  setFeedback(
     handX === null
       ? "請將手掌放進鏡頭畫面"
       : onTarget
         ? "跟上了，繼續保持！"
-        : "跟著牛移動手掌！";
+        : "跟著牛移動手掌！",
+    handX === null ? "hand-missing" : onTarget ? "following" : "missing",
+    handX !== null,
+  );
 }
 
 function stopGame() {
@@ -156,13 +278,14 @@ function stopGame() {
   clearInterval(timerId);
   clearInterval(scoreId);
   if (timerDisplay) timerDisplay.textContent = "時間到！";
-  feedback.textContent = "遊戲結束";
+  setFeedback("遊戲結束", "finished");
   const previousTotal = Number(localStorage.getItem("totalScore") ?? "0");
   const currentTotal = Number.isFinite(previousTotal) ? previousTotal : 0;
   const newTotal = currentTotal + score;
   localStorage.setItem("level2Score", String(score));
   localStorage.setItem("totalScore", String(newTotal));
-  const accuracy = totalTicks > 0 ? Math.round((successfulTicks / totalTicks) * 100) : 0;
+  const accuracy =
+    totalTicks > 0 ? Math.round((successfulTicks / totalTicks) * 100) : 0;
   localStorage.setItem("level2Accuracy", String(accuracy));
   console.log(`[Devel2 鏡頭] 本關得分 ${score} 分；累計總分 ${newTotal} 分`);
   window.location.href = `./1_3_2.html?accuracy=${accuracy}`;
@@ -231,6 +354,25 @@ function detectHands() {
       const detection = handLandmarker.detectForVideo(video, performance.now());
       const landmarks = detection.landmarks?.[0];
       if (landmarks) {
+        status.hidden = true;
+        const palmX =
+          [0, 5, 9, 13, 17].reduce(
+            (sum, index) => sum + landmarks[index].x,
+            0,
+          ) / 5;
+        const palmY =
+          [0, 5, 9, 13, 17].reduce(
+            (sum, index) => sum + landmarks[index].y,
+            0,
+          ) / 5;
+        const target = mapHandToStage(palmX, palmY);
+        feedbackAnchorPoint = feedbackAnchorPoint
+          ? {
+              x: feedbackAnchorPoint.x * 0.82 + target.x * 0.18,
+              y: feedbackAnchorPoint.y * 0.82 + target.y * 0.18,
+            }
+          : target;
+        positionFeedbackAtHand();
         if (!gameHasStarted) {
           if (isClosedFist(landmarks)) {
             if (fistHoldStartedAt === null)
@@ -243,51 +385,49 @@ function detectHands() {
             if (heldFor >= FIST_CONFIRMATION_MS) {
               gameHasStarted = true;
               status.textContent = "握拳確認完成，遊戲開始！";
-              feedback.textContent = "左右移動手掌，跟著牛移動杵子。";
+              setFeedback("左右移動手掌，跟著牛移動杵子。", "game-start");
               resumeTeaAnimation();
               startGame();
             } else {
               status.textContent = "請保持握拳以確認開始";
-              feedback.textContent = `確認中 ${remaining.toFixed(1)} 秒`;
+              setFeedback(
+                `確認中 ${remaining.toFixed(1)} 秒`,
+                "fist-confirming",
+              );
             }
           } else {
             fistHoldStartedAt = null;
             status.textContent = "偵測到手，請握拳並保持 1.2 秒開始";
-            feedback.textContent = "握拳確認後才會開始遊戲";
+            setFeedback("握拳確認後才會開始遊戲", "fist-needed");
           }
           requestAnimationFrame(detectHands);
           return;
         }
 
         // Average wrist and palm-base landmarks to reduce fingertip jitter.
-        const palmX =
-          [0, 5, 9, 13, 17].reduce(
-            (sum, index) => sum + landmarks[index].x,
-            0,
-          ) / 5;
-        const palmY =
-          [0, 5, 9, 13, 17].reduce(
-            (sum, index) => sum + landmarks[index].y,
-            0,
-          ) / 5;
-        const target = mapHandToStage(palmX, palmY);
         handX = handX === null ? target.x : handX * 0.72 + target.x * 0.28;
         handY = handY === null ? target.y : handY * 0.72 + target.y * 0.28;
         pestle.style.transform = `translate3d(${handX}px, ${handY - 350}px, 0) translate(-50%, -50%)`;
         status.textContent = "已偵測手掌，左右移動控制杵子";
       } else {
+        feedbackAnchorPoint = null;
+        if (gameHasStarted) {
+          setFeedback("請將手掌放進鏡頭畫面", "hand-missing");
+        } else {
+          setFeedback("等待握拳確認", "hand-needed", false);
+        }
         handX = null;
         handY = null;
         if (!gameHasStarted) {
           fistHoldStartedAt = null;
           status.textContent = "請將一隻手掌放進鏡頭畫面，再握拳確認開始";
-          feedback.textContent = "等待握拳確認";
         } else {
           status.textContent = "請將一隻手掌放進鏡頭畫面";
         }
       }
     } catch (error) {
       status.textContent = `手部偵測失敗：${error.message}`;
+      setFeedback(`手部偵測失敗：${error.message}`, "detection-error");
       console.error("Hand tracking failed.", error);
     }
   }
@@ -323,7 +463,8 @@ async function startCamera() {
     minTrackingConfidence: 0.5,
   });
   status.textContent = "請握拳並保持 1.2 秒以開始遊戲";
-  feedback.textContent = "確認期間牛和茶葉會保持不動";
+  feedbackState = null;
+  setFeedback("確認期間牛和茶葉會保持不動", "camera-ready", false);
   detectHands();
 }
 
@@ -341,6 +482,6 @@ startCamera().catch((error) => {
     error.name === "NotAllowedError"
       ? "鏡頭權限遭拒，請允許鏡頭後重新整理。"
       : `無法啟動鏡頭：${error.message}`;
-  feedback.textContent = "請確認鏡頭權限後重新整理";
+  setFeedback("請確認鏡頭權限後重新整理", "camera-error");
   console.error("Camera hand tracking could not start.", error);
 });

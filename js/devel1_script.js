@@ -97,6 +97,17 @@ function scoreDestination(destination) {
   return `${destination}${separator}score=${score}&correct=${correctAnswers}`;
 }
 
+function playAnswerSound(isCorrect) {
+  const audio = new Audio(
+    isCorrect
+      ? "./audio/correct_answer_sound.mp3"
+      : "./audio/wrong_answer_sound.mp3",
+  );
+  audio.play().catch((error) => {
+    console.error("Failed to play answer audio:", error);
+  });
+}
+
 function restartGifAnimation(image, source = image.getAttribute("src")) {
   if (!source) return false;
   const animationUrl = new URL(source, window.location.href);
@@ -149,6 +160,14 @@ if (activeQuestion) {
     document.querySelectorAll(activeQuestion.selector),
   );
   const durationMs = 3000; // 計時器 GIF 顯示後完整倒數 3 秒。
+  const beginRingSound = new Audio("./audio/Gtimer_begin_ring.mp3");
+  const clockSound = new Audio("./audio/clock.mp3");
+  const endingCountdown = new Audio("./audio/count_down.mp3");
+  beginRingSound.preload = "auto";
+  clockSound.preload = "auto";
+  clockSound.loop = true;
+  endingCountdown.preload = "auto";
+  endingCountdown.load();
   let questionFinished = false;
   let countdownInterval = null;
   let countdownStarted = false;
@@ -229,17 +248,24 @@ if (activeQuestion) {
   const goToNextQuestion = (answerButton = null) => {
     if (questionFinished) return;
     stopCountdown();
+    clockSound.pause();
+    endingCountdown.pause();
+    let isCorrect = false;
     if (answerButton) {
+      isCorrect = answerButton.id === activeQuestion.correctId;
       updateScore(
         answerButton,
         activeQuestion.correctId,
         activeQuestion.points,
       );
     }
+    playAnswerSound(isCorrect);
     questionButtons.forEach((button) => {
       button.disabled = true;
     });
-    window.location.href = scoreDestination(activeQuestion.nextPage);
+    window.setTimeout(() => {
+      window.location.href = scoreDestination(activeQuestion.nextPage);
+    }, 500);
   };
   const updateCountdown = () => {
     const remaining = Math.max(
@@ -251,6 +277,34 @@ if (activeQuestion) {
   const startCountdown = () => {
     if (questionFinished || countdownStarted) return;
     countdownStarted = true;
+    clockSound.currentTime = 0;
+    clockSound.play().catch((error) => {
+      console.error("Failed to play Level 1 clock:", error);
+    });
+    const playEndingCountdown = async () => {
+      if (endingCountdown.readyState < 1) {
+        await Promise.race([
+          new Promise((resolve) => {
+            endingCountdown.addEventListener("loadedmetadata", resolve, {
+              once: true,
+            });
+            endingCountdown.addEventListener("error", resolve, { once: true });
+          }),
+          new Promise((resolve) => window.setTimeout(resolve, 1500)),
+        ]);
+      }
+      if (questionFinished) return;
+      const duration = Number.isFinite(endingCountdown.duration)
+        ? endingCountdown.duration
+        : 11.064;
+      endingCountdown.currentTime = Math.max(0, duration - 5);
+      endingCountdown.playbackRate = 5000 / durationMs;
+      endingCountdown.preservesPitch = true;
+      endingCountdown.play().catch((error) => {
+        console.error("Failed to play Level 1 countdown:", error);
+      });
+    };
+    playEndingCountdown();
     endAt = performance.now() + durationMs;
     countdownInterval = window.setInterval(updateCountdown, 50);
     updateCountdown();
@@ -258,6 +312,10 @@ if (activeQuestion) {
   const startPreludeShake = () => {
     if (preludeStarted || questionFinished) return;
     preludeStarted = true;
+    beginRingSound.currentTime = 0;
+    beginRingSound.play().catch((error) => {
+      console.error("Failed to play Level 1 begin ring:", error);
+    });
     timerIntro?.classList.add("is_ready");
   };
   const showSideTimer = () => {

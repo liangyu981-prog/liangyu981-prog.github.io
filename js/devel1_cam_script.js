@@ -18,6 +18,9 @@ const statusMessage = document.getElementById("camera_status");
 const directionGuide = document.getElementById("face_direction_guide");
 const personGuide = document.getElementById("camera_person_guide");
 const scoreDisplay = document.getElementById("score_display");
+const findTeaCountdownSound = new Audio("./audio/find_tea_count_down.mp3");
+findTeaCountdownSound.preload = "auto";
+findTeaCountdownSound.loop = false;
 const background = document.querySelector(".camera_game_background");
 const correctDirection = background.dataset.correctDirection;
 const nextPage = background.dataset.nextPage;
@@ -52,6 +55,7 @@ let backgroundPausePromise = Promise.resolve();
 let playerDetected = false;
 let gameplayStarted = false;
 let countdownElement;
+let countdownAudioPlayed = false;
 let backgroundAnimationStarted = false;
 let squashFrameRequest;
 let warpPatchCanvas;
@@ -112,7 +116,25 @@ function wait(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
+function playAnswerSound(isCorrect) {
+  const audio = new Audio(
+    isCorrect
+      ? "./audio/correct_answer_sound.mp3"
+      : "./audio/wrong_answer_sound.mp3",
+  );
+  audio.play().catch((error) => {
+    console.error("Failed to play answer audio:", error);
+  });
+}
+
 async function startCountdown() {
+  if (!countdownAudioPlayed) {
+    countdownAudioPlayed = true;
+    findTeaCountdownSound.currentTime = 0;
+    findTeaCountdownSound.play().catch((error) => {
+      console.error("Failed to play find tea countdown audio:", error);
+    });
+  }
   countdownElement = document.createElement("div");
   countdownElement.className = "camera_countdown";
   countdownElement.setAttribute("aria-live", "assertive");
@@ -127,6 +149,8 @@ async function startCountdown() {
     await wait(1000);
   }
 
+  findTeaCountdownSound.pause();
+  findTeaCountdownSound.currentTime = 0;
   countdownElement.remove();
   gameplayStarted = true;
   statusMessage.textContent = "請移動到左側或右側。";
@@ -277,6 +301,29 @@ function warpCameraAroundFace(
 
   patchContext.putImageData(warped, 0, 0);
   context.drawImage(patch, regionLeft, regionTop);
+}
+
+function playSlapSound() {
+  const slapSound = new Audio("./audio/slap.mp3");
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (AudioContextClass) {
+    const audioContext = new AudioContextClass();
+    const slapGain = audioContext.createGain();
+    const slapSource = audioContext.createMediaElementSource(slapSound);
+    slapGain.gain.value = 1.3;
+    slapSource.connect(slapGain).connect(audioContext.destination);
+    slapSound.addEventListener("ended", () => audioContext.close(), {
+      once: true,
+    });
+    audioContext.resume().then(() => slapSound.play()).catch((error) => {
+      console.error("Failed to play slap audio:", error);
+      audioContext.close();
+    });
+  } else {
+    slapSound.play().catch((error) => {
+      console.error("Failed to play slap audio:", error);
+    });
+  }
 }
 
 function showSquashedFace(initialLandmarks) {
@@ -506,6 +553,7 @@ function completeWithDirection(direction, landmarks) {
   window.clearTimeout(noMovementTimer);
   const questionPoints = background.classList.contains("devel1_Q3_bg") ? 9 : 8;
   const earnedPoints = direction === correctDirection ? questionPoints : 0;
+  playAnswerSound(earnedPoints > 0);
   score += earnedPoints;
   if (earnedPoints > 0) correctAnswers += 1;
   localStorage.setItem("level1Score", String(score));
@@ -536,6 +584,7 @@ function completeWithDirection(direction, landmarks) {
 function completeWithoutMovement() {
   if (transitionStarted || !gameplayStarted) return;
   transitionStarted = true;
+  playAnswerSound(false);
   localStorage.setItem("level1Score", String(score));
   localStorage.setItem("totalScore", String(score));
   localStorage.setItem("level1CorrectCount", String(correctAnswers));
@@ -572,8 +621,13 @@ async function playAnswerAnimation(direction, landmarksForEffect) {
       answerDurationMs,
       answerLastFrameMs,
       landmarksForEffect
-        ? () =>
-            window.setTimeout(() => showSquashedFace(landmarksForEffect), 1000)
+        ? () => {
+            window.setTimeout(playSlapSound, 700);
+            window.setTimeout(
+              () => showSquashedFace(landmarksForEffect),
+              1000,
+            );
+          }
         : undefined,
     );
   }
