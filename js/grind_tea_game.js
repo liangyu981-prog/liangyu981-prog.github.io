@@ -8,14 +8,7 @@
   const timerDisplay = document.getElementById("timer");
   const feedback = document.getElementById("feedback");
 
-  if (
-    !stage ||
-    !track ||
-    !cow ||
-    !cowGuide ||
-    !pestle ||
-    !feedback
-  ) {
+  if (!stage || !track || !cow || !cowGuide || !pestle || !feedback) {
     throw new Error("磨茶葉遊戲缺少必要的畫面元素。");
   }
 
@@ -44,112 +37,56 @@
   let scoreId = 0;
   let feedbackState = null;
   let feedbackHideTimer = null;
-  let feedbackFadeTimer = null;
-  let feedbackUpdateTimer = null;
-  let pendingFeedback = null;
-  let feedbackAnchor = null;
-
-  const positionFeedbackAtAnchor = () => {
-    if (!feedbackAnchor) {
-      feedback.style.left = "";
-      feedback.style.top = "";
-      return;
-    }
-    feedback.style.left = `${feedbackAnchor.x}px`;
-    feedback.style.top = `${Math.max(60, feedbackAnchor.y - 100)}px`;
-  };
 
   const stampFeedback = () => {
     window.clearTimeout(feedbackHideTimer);
-    window.clearTimeout(feedbackFadeTimer);
     const rotation = Math.random() * 30 - 15;
-    feedback.style.setProperty("--feedback-rotation", `${rotation.toFixed(1)}deg`);
-    positionFeedbackAtAnchor();
-    feedback.classList.remove("is-fading");
+    feedback.style.setProperty(
+      "--feedback-rotation",
+      `${rotation.toFixed(1)}deg`,
+    );
     feedback.classList.add("is-visible");
     feedback.classList.remove("is-stamping");
     void feedback.offsetWidth;
     feedback.classList.add("is-stamping");
     feedbackHideTimer = window.setTimeout(() => {
+      feedback.classList.remove("is-visible", "is-stamping");
       feedbackHideTimer = null;
-      feedback.classList.remove("is-stamping");
-      feedback.classList.add("is-fading");
-      feedbackFadeTimer = window.setTimeout(() => {
-        feedback.classList.remove("is-visible", "is-fading");
-        feedbackFadeTimer = null;
-      }, 220);
-    }, 1500);
+    }, 800);
   };
 
   const setFeedback = (text, state = text, visible = true) => {
     const textChanged = feedback.textContent !== text;
+    if (textChanged) {
+      const rotation = Math.random() * 30 - 15;
+      feedback.style.setProperty(
+        "--feedback-rotation",
+        `${rotation.toFixed(1)}deg`,
+      );
+    }
+    feedback.textContent = text;
     const stateChanged = state !== feedbackState;
+    feedbackState = state;
     if (!visible) {
       window.clearTimeout(feedbackHideTimer);
-      window.clearTimeout(feedbackFadeTimer);
-      window.clearTimeout(feedbackUpdateTimer);
       feedbackHideTimer = null;
-      feedbackFadeTimer = null;
-      feedbackUpdateTimer = null;
-      pendingFeedback = null;
-      feedback.textContent = text;
-      feedbackState = state;
-      if (textChanged) {
-        const rotation = Math.random() * 30 - 15;
-        feedback.style.setProperty("--feedback-rotation", `${rotation.toFixed(1)}deg`);
-      }
       feedback.classList.remove("is-visible");
-      feedback.classList.remove("is-stamping", "is-fading");
+      feedback.classList.remove("is-stamping");
       return;
     }
     if (state === "fist-confirming") {
       window.clearTimeout(feedbackHideTimer);
-      window.clearTimeout(feedbackFadeTimer);
-      window.clearTimeout(feedbackUpdateTimer);
       feedbackHideTimer = null;
-      feedbackFadeTimer = null;
-      feedbackUpdateTimer = null;
-      pendingFeedback = null;
-      feedback.textContent = text;
-      feedbackState = state;
-      if (textChanged) {
-        const rotation = Math.random() * 30 - 15;
-        feedback.style.setProperty("--feedback-rotation", `${rotation.toFixed(1)}deg`);
-      }
-      feedback.classList.remove("is-fading");
       feedback.classList.add("is-visible");
       feedback.classList.remove("is-stamping");
       return;
     }
-    const shouldStamp = textChanged || stateChanged || pendingFeedback;
-    if (!shouldStamp) return;
-    pendingFeedback = { text, state };
-    if (feedbackUpdateTimer !== null) return;
-    const scheduleStamp = () => {
-      feedbackUpdateTimer = window.setTimeout(() => {
-        feedbackUpdateTimer = null;
-        const latest = pendingFeedback;
-        pendingFeedback = null;
-        if (!latest) return;
-        feedback.textContent = latest.text;
-        feedbackState = latest.state;
-        stampFeedback();
-      }, 0);
-    };
-
-    if (feedback.classList.contains("is-visible")) {
-      window.clearTimeout(feedbackHideTimer);
-      window.clearTimeout(feedbackFadeTimer);
-      feedbackHideTimer = null;
-      feedback.classList.remove("is-stamping");
-      feedback.classList.add("is-fading");
-      feedbackUpdateTimer = window.setTimeout(() => {
-        feedback.classList.remove("is-visible", "is-fading");
-        feedbackUpdateTimer = null;
-        scheduleStamp();
-      }, 220);
-    } else {
-      scheduleStamp();
+    if (
+      textChanged ||
+      stateChanged ||
+      !feedback.classList.contains("is-visible")
+    ) {
+      stampFeedback();
     }
   };
 
@@ -164,13 +101,8 @@
     const x = (event.clientX - bounds.left) / scaleX;
     const y = (event.clientY - bounds.top) / scaleY;
     playerX = x;
-    feedbackAnchor = feedbackAnchor
-      ? {
-          x: feedbackAnchor.x * 0.72 + x * 0.28,
-          y: feedbackAnchor.y * 0.72 + y * 0.28,
-        }
-      : { x, y };
-    positionFeedbackAtAnchor();
+    feedback.style.left = `${x}px`;
+    feedback.style.top = `${Math.max(60, y - 100)}px`;
     pestle.style.transform = `translate3d(${x}px, ${y - 350}px, 0) translate(-50%, -50%)`;
   };
 
@@ -238,7 +170,8 @@
     const newTotal = currentTotal + score;
     localStorage.setItem("level2Score", String(score));
     localStorage.setItem("totalScore", String(newTotal));
-    const accuracy = totalTicks > 0 ? Math.round((successfulTicks / totalTicks) * 100) : 0;
+    const accuracy =
+      totalTicks > 0 ? Math.round((successfulTicks / totalTicks) * 100) : 0;
     localStorage.setItem("level2Accuracy", String(accuracy));
     console.log(`[Devel2] 本關得分 ${score} 分；累計總分 ${newTotal} 分`);
     window.location.href = `./1_3_2.html?accuracy=${accuracy}`;
@@ -264,7 +197,8 @@
     animationId = window.requestAnimationFrame(animateMarker);
     timerId = window.setInterval(() => {
       secondsLeft -= 1;
-      if (timerDisplay) timerDisplay.textContent = `剩餘時間：${secondsLeft} 秒`;
+      if (timerDisplay)
+        timerDisplay.textContent = `剩餘時間：${secondsLeft} 秒`;
       if (secondsLeft <= 0) finishGame();
     }, 1000);
     scoreId = window.setInterval(updateScore, 1000);
