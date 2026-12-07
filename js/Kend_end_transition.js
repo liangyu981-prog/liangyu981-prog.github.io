@@ -2,28 +2,55 @@ document.addEventListener("DOMContentLoaded", async () => {
   const pagePath = location.pathname;
   const shouldPlayEndEating =
     pagePath.endsWith("/0_8_0.html") || pagePath.endsWith("/1_5_1.html");
+  const endingAudios = new Set();
+  const endingTimers = new Set();
+  let endEatingAudio = null;
+  const trackEndingAudio = (audio) => {
+    endingAudios.add(audio);
+    audio.addEventListener("ended", () => endingAudios.delete(audio), {
+      once: true,
+    });
+    return audio;
+  };
+  const scheduleEndingAudio = (callback, delay) => {
+    const timer = window.setTimeout(() => {
+      endingTimers.delete(timer);
+      callback();
+    }, delay);
+    endingTimers.add(timer);
+    return timer;
+  };
+  const playTrackedAudio = (source) => {
+    const audio = trackEndingAudio(new Audio(source));
+    audio.play().catch((error) => {
+      console.error(`Failed to play ${source}:`, error);
+    });
+    return audio;
+  };
+  const stopEndingAudio = () => {
+    endingTimers.forEach((timer) => window.clearTimeout(timer));
+    endingTimers.clear();
+    if (endEatingAudio) {
+      endEatingAudio.pause();
+      endEatingAudio.currentTime = 0;
+      endEatingAudio = null;
+    }
+    endingAudios.forEach((audio) => {
+      audio.pause();
+      audio.currentTime = 0;
+    });
+    endingAudios.clear();
+  };
+  window.stopEndingAudio = stopEndingAudio;
 
   if (shouldPlayEndEating) {
     const playMoo = () => {
-      const mooAudio = new Audio("./audio/ＭＯＯ.mp3");
-      mooAudio.play().catch((error) => {
-        console.error("Failed to play moo audio:", error);
-      });
+      playTrackedAudio("./audio/ＭＯＯ.mp3");
     };
     if (pagePath.endsWith("/1_5_1.html")) {
-      window.setTimeout(playMoo, 3000);
-      window.setTimeout(() => {
-        const slurpAudio = new Audio("./audio/slurp.mp3");
-        slurpAudio.play().catch((error) => {
-          console.error("Failed to play slurp audio:", error);
-        });
-      }, 22000);
-      window.setTimeout(() => {
-        const vomitAudio = new Audio("./audio/vomit.mp3");
-        vomitAudio.play().catch((error) => {
-          console.error("Failed to play vomit audio:", error);
-        });
-      }, 25000);
+      scheduleEndingAudio(playMoo, 3000);
+      scheduleEndingAudio(() => playTrackedAudio("./audio/slurp.mp3"), 22000);
+      scheduleEndingAudio(() => playTrackedAudio("./audio/vomit.mp3"), 25000);
     }
 
     const playEndEating = () => {
@@ -31,35 +58,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.dispatchEvent(new Event("global-bgm-stop"));
       }
       if (pagePath.endsWith("/1_5_1.html")) {
-        const spotlightAudio = new Audio("./audio/spotlight.mp3");
-        const endEatingAudio = new Audio("./audio/end_eating.mp3");
-        spotlightAudio.play().catch((error) => {
-          console.error("Failed to play spotlight audio:", error);
-        });
-        window.setTimeout(playMoo, 300);
-        window.setTimeout(() => {
-          endEatingAudio.play().catch((error) => {
-            console.error("Failed to play ending audio:", error);
-          });
+        playTrackedAudio("./audio/spotlight.mp3");
+        scheduleEndingAudio(playMoo, 300);
+        scheduleEndingAudio(() => {
+          window.dispatchEvent(new Event("global-bgm-stop"));
+          endEatingAudio = playTrackedAudio("./audio/end_eating.mp3");
         }, 1000);
         return;
       }
-      const endEatingAudio = new Audio("./audio/end_eating.mp3");
+      endEatingAudio = trackEndingAudio(new Audio("./audio/end_eating.mp3"));
       endEatingAudio
         .play()
         .then(() => {
-          if (!pagePath.endsWith("/0_8_0.html")) return;
-          window.setTimeout(() => {
+          if (!pagePath.endsWith("/0_8_0.html") || endEatingAudio.paused)
+            return;
+          scheduleEndingAudio(() => {
             endEatingAudio.pause();
-            const deskSlapAudio = new Audio("./audio/desk_slap.mp3");
-            deskSlapAudio.play().catch((error) => {
-              console.error("Failed to play desk slap audio:", error);
-            });
-            const deskSlap2Audio = new Audio("./audio/desk_slap_2.wav");
-            deskSlap2Audio.play().catch((error) => {
-              console.error("Failed to play second desk slap audio:", error);
-            });
-            window.setTimeout(() => {
+            playTrackedAudio("./audio/desk_slap.mp3");
+            playTrackedAudio("./audio/desk_slap_2.wav");
+            scheduleEndingAudio(() => {
               endEatingAudio.play().catch((error) => {
                 console.error("Failed to resume ending audio:", error);
               });
@@ -72,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     if (pagePath.endsWith("/1_5_1.html")) {
-      window.setTimeout(playEndEating, 6500);
+      scheduleEndingAudio(playEndEating, 6500);
     } else {
       playEndEating();
     }
