@@ -1,9 +1,19 @@
-const MEDIA_PIPE_MODULE_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs";
-const MEDIA_PIPE_WASM_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
-const FACE_LANDMARKER_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const VISION_ASSET_BASE_URL = new URL(
+  "../vendor/mediapipe/1.2.3/",
+  import.meta.url,
+);
+const MEDIA_PIPE_MODULE_URL = new URL(
+  "vision_bundle.mjs",
+  VISION_ASSET_BASE_URL,
+).href;
+const MEDIA_PIPE_WASM_URL = new URL(
+  "wasm",
+  VISION_ASSET_BASE_URL,
+).href;
+const FACE_LANDMARKER_MODEL_URL = new URL(
+  "../models/face_landmarker/face_landmarker.task",
+  VISION_ASSET_BASE_URL,
+).href;
 const SCORE_STORAGE_PARAM = "score";
 const DIRECTION_NAMES = { left: "左", right: "右" };
 const QUESTION_DIRECTION_MESSAGES = {

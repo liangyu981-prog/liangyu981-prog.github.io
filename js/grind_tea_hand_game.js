@@ -1,9 +1,19 @@
-const VISION_MODULE_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs";
-const VISION_WASM_URL =
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm";
-const HAND_MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const VISION_ASSET_BASE_URL = new URL(
+  "../vendor/mediapipe/1.2.3/",
+  import.meta.url,
+);
+const VISION_MODULE_URL = new URL(
+  "vision_bundle.mjs",
+  VISION_ASSET_BASE_URL,
+).href;
+const VISION_WASM_URL = new URL(
+  "wasm",
+  VISION_ASSET_BASE_URL,
+).href;
+const HAND_MODEL_URL = new URL(
+  "../models/hand_landmarker/hand_landmarker.task",
+  VISION_ASSET_BASE_URL,
+).href;
 const FIST_CONFIRMATION_MS = 1200;
 
 const stage = document.getElementById("gameStage");

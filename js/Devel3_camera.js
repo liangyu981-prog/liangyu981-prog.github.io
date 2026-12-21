@@ -1,3 +1,8 @@
+const VISION_ASSET_BASE_URL = new URL(
+  "../vendor/mediapipe/0.10.14/",
+  import.meta.url,
+);
+
 document.addEventListener("DOMContentLoaded", async () => {
   const stage = document.querySelector(".camera_mode");
   const video = document.getElementById("cameraVideo");
@@ -17,7 +22,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.error("[Devel3 camera] 鏡頭或手部偵測啟動失敗。", error);
     stage.classList.add("camera_unavailable");
     status.textContent =
-      "鏡頭或手部偵測無法啟動；請確認鏡頭權限與網路連線，或按下停止按鈕遊玩。";
+      "鏡頭或手部偵測無法啟動；請確認鏡頭權限，或按下停止按鈕遊玩。";
   };
 
   const stop_camera = () => {
@@ -61,9 +66,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       throw new Error("此瀏覽器或連線環境不支援鏡頭存取。");
     }
 
-    // 鏡頭影格只在瀏覽器本機辨識；模型與推論函式庫首次使用時由網路載入。
+    // 鏡頭影格、模型與推論函式庫都在本機處理。
     const { FilesetResolver, HandLandmarker } = await import(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+      new URL("vision_bundle.mjs", VISION_ASSET_BASE_URL).href
     );
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
@@ -77,12 +82,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     await video.play();
 
     const vision = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm",
+      new URL("wasm", VISION_ASSET_BASE_URL).href,
     );
     hand_landmarker = await HandLandmarker.createFromOptions(vision, {
       baseOptions: {
-        modelAssetPath:
-          "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        modelAssetPath: new URL(
+          "../models/hand_landmarker/hand_landmarker.task",
+          VISION_ASSET_BASE_URL,
+        ).href,
       },
       runningMode: "VIDEO",
       numHands: 1,

@@ -1,3 +1,8 @@
+const VISION_ASSET_BASE_URL = new URL(
+  "../vendor/mediapipe/1.2.3/",
+  document.currentScript.src,
+);
+
 document.addEventListener("DOMContentLoaded", () => {
   const modal = document.getElementById("cameraModal");
   const video = document.getElementById("cameraVideo");
@@ -147,14 +152,18 @@ document.addEventListener("DOMContentLoaded", () => {
     loadingDetectors = (async () => {
       try {
         const { FilesetResolver, FaceDetector, GestureRecognizer } =
-          await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/+esm");
+          await import(
+            new URL("vision_bundle.mjs", VISION_ASSET_BASE_URL).href
+          );
         const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm",
+          new URL("wasm", VISION_ASSET_BASE_URL).href,
         );
         faceDetector = await FaceDetector.createFromOptions(vision, {
           baseOptions: {
-            modelAssetPath:
-              "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite",
+            modelAssetPath: new URL(
+              "../models/face_detector/blaze_face_short_range.tflite",
+              VISION_ASSET_BASE_URL,
+            ).href,
             delegate: "GPU",
           },
           runningMode: "VIDEO",
@@ -166,8 +175,10 @@ document.addEventListener("DOMContentLoaded", () => {
             vision,
             {
               baseOptions: {
-                modelAssetPath:
-                  "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task",
+                modelAssetPath: new URL(
+                  "../models/gesture_recognizer/gesture_recognizer.task",
+                  VISION_ASSET_BASE_URL,
+                ).href,
                 delegate: "GPU",
               },
               runningMode: "VIDEO",
