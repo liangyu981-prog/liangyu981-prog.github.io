@@ -42,6 +42,25 @@ document.addEventListener("DOMContentLoaded", () => {
   let captureInProgress = false;
   let capturedPhoto = false;
   let cameraModeActive = false;
+  let navigationStarted = false;
+  const nextGamePage = location.pathname.endsWith("/0_1_1.html")
+    ? "./1_2.html"
+    : "./0_2.html";
+
+  const continueToNextPage = () => {
+    if (navigationStarted) return;
+    navigationStarted = true;
+    window.location.href = nextGamePage;
+  };
+
+  const continueWithoutCamera = (error) => {
+    console.error("Camera is unavailable.", error);
+    cameraModeActive = false;
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    shutter.hidden = true;
+    status.textContent = "鏡頭無法使用，請選擇其他角色";
+  };
 
   document.querySelectorAll(".make-link").forEach((makeLink) => {
     makeLink.addEventListener("click", (event) => {
@@ -70,17 +89,23 @@ document.addEventListener("DOMContentLoaded", () => {
       detectionLoop();
       return;
     }
+    shutter.hidden = false;
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
     shutter.disabled = true;
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = "此瀏覽器無法使用鏡頭，請改用支援相機的瀏覽器。";
+      continueWithoutCamera(
+        new Error("此瀏覽器或本機檔案環境不支援鏡頭存取。"),
+      );
       return;
     }
 
+    let cameraRequest;
+    let permissionTimeout;
+    let permissionTimedOut = false;
     try {
-      cameraStream = await navigator.mediaDevices.getUserMedia({
+      cameraRequest = navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: "user",
@@ -88,16 +113,32 @@ document.addEventListener("DOMContentLoaded", () => {
           height: { ideal: 840 },
         },
       });
+      const permissionTimeoutPromise = new Promise((resolve, reject) => {
+        permissionTimeout = window.setTimeout(() => {
+          permissionTimedOut = true;
+          reject(new Error("等待鏡頭權限逾時。"));
+        }, 15000);
+      });
+      cameraStream = await Promise.race([
+        cameraRequest,
+        permissionTimeoutPromise,
+      ]);
+      window.clearTimeout(permissionTimeout);
       video.srcObject = cameraStream;
       await video.play();
       shutter.disabled = false;
       status.textContent = "正在載入臉部偵測…";
       await loadDetectors();
     } catch (error) {
-      status.textContent =
-        error.name === "NotAllowedError"
-          ? "需要允許使用鏡頭，才能拍照。"
-          : "無法啟動鏡頭，請確認裝置有可用的相機。";
+      window.clearTimeout(permissionTimeout);
+      if (permissionTimedOut && cameraRequest) {
+        cameraRequest
+          .then((lateStream) =>
+            lateStream.getTracks().forEach((track) => track.stop()),
+          )
+          .catch(() => {});
+      }
+      continueWithoutCamera(error);
     }
   }
 
@@ -261,7 +302,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   shutter.addEventListener("click", async () => {
-    if (shutter.disabled || !video.videoWidth || captureInProgress) return;
+    if (shutter.disabled || captureInProgress) return;
+    if (!video.videoWidth) return;
     captureInProgress = true;
     shutter.disabled = true;
     window.dispatchEvent(new Event("character-name-entry"));
@@ -353,9 +395,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const nextPage = location.pathname.endsWith("/0_1_1.html")
-      ? "./1_2.html"
-      : "./0_2.html";
     try {
       localStorage.setItem("playerName", playerName);
     } catch (error) {
@@ -376,12 +415,6 @@ document.addEventListener("DOMContentLoaded", () => {
     cameraStream?.getTracks().forEach((track) => track.stop());
     cameraStream = null;
 
-    let navigationStarted = false;
-    const continueToNextPage = () => {
-      if (navigationStarted) return;
-      navigationStarted = true;
-      window.location.href = nextPage;
-    };
     const soundTimeout = window.setTimeout(continueToNextPage, 2500);
     signInSound.addEventListener(
       "ended",

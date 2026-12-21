@@ -131,7 +131,10 @@
     card.hidden = cameraMode;
     frame.hidden = !cameraMode;
     title.textContent = option.title;
-    if (!cameraMode) shutter.disabled = false;
+    if (!cameraMode) {
+      shutter.hidden = false;
+      shutter.disabled = false;
+    }
     updatePreviews();
     if (cameraMode) {
       try {
