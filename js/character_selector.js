@@ -48,9 +48,6 @@
       title: "▼誰來當店長-每晚傳出磨刀聲的親切奶奶▼",
     },
   ];
-  const gameHref = location.pathname.endsWith("0_1_1.html")
-    ? "./1_2.html"
-    : "./0_2.html";
   const turnSound = new Audio("./audio/turn_page.mp3");
   let index = 0;
   let transitioning = false;
@@ -137,7 +134,11 @@
     if (!cameraMode) shutter.disabled = false;
     updatePreviews();
     if (cameraMode) {
-      sessionStorage.setItem("selectedCharacter", "camera");
+      try {
+        sessionStorage.setItem("selectedCharacter", "camera");
+      } catch (error) {
+        console.error("Could not save the selected character:", error);
+      }
       if (startCamera && !modal.hidden)
         window.dispatchEvent(new Event("start-selected-camera"));
     } else {
@@ -302,8 +303,11 @@
     if (transitioning || panel.classList.contains("is-name-entry")) return;
     const selected = options[index];
     if (selected.id === "camera") return; // Kend_camera.js handles the shutter.
-    sessionStorage.setItem("selectedCharacter", selected.id);
-    localStorage.setItem("cameraReturnHref", gameHref);
+    try {
+      sessionStorage.setItem("selectedCharacter", selected.id);
+    } catch (error) {
+      console.error("Could not save the selected character:", error);
+    }
     window.dispatchEvent(new Event("start-character-name-entry"));
     // Keep character name entry independent from camera initialization.
     modal.hidden = false;
@@ -315,7 +319,6 @@
   document.querySelectorAll(".make-link").forEach((link) =>
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      localStorage.setItem("cameraReturnHref", link.href);
       modal.hidden = false;
       modal.setAttribute("aria-hidden", "false");
       index = 0;

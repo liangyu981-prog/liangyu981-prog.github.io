@@ -46,7 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".make-link").forEach((makeLink) => {
     makeLink.addEventListener("click", (event) => {
       event.preventDefault();
-      localStorage.setItem("cameraReturnHref", makeLink.href);
       modal.hidden = false;
       modal.setAttribute("aria-hidden", "false");
     });
@@ -354,16 +353,25 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const selectedCharacter = sessionStorage.getItem("selectedCharacter");
-    const isCharacterMode = /^play[1-4]$/.test(selectedCharacter || "");
-    localStorage.setItem("playerName", playerName);
-    if (!isCharacterMode) {
-      localStorage.setItem("playerPhoto", canvas.toDataURL("image/jpeg", 0.88));
-      sessionStorage.setItem("selectedCharacter", "camera");
+    const nextPage = location.pathname.endsWith("/0_1_1.html")
+      ? "./1_2.html"
+      : "./0_2.html";
+    try {
+      localStorage.setItem("playerName", playerName);
+    } catch (error) {
+      console.error("Could not save player name:", error);
     }
-    const nextPage = localStorage.getItem("cameraReturnHref") || "./0_8_1.html";
-    localStorage.removeItem("cameraReturnHref");
-
+    if (capturedPhoto) {
+      try {
+        localStorage.setItem(
+          "playerPhoto",
+          canvas.toDataURL("image/jpeg", 0.88),
+        );
+        sessionStorage.setItem("selectedCharacter", "camera");
+      } catch (error) {
+        console.error("Could not save player photo:", error);
+      }
+    }
     nameForm.querySelector('button[type="submit"]').disabled = true;
     cameraStream?.getTracks().forEach((track) => track.stop());
     cameraStream = null;
@@ -383,11 +391,18 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       { once: true },
     );
-    signInSound.currentTime = 0;
-    signInSound.play().catch(() => {
+    try {
+      signInSound.currentTime = 0;
+      signInSound.play().catch((error) => {
+        console.error("Could not play sign-in audio:", error);
+        window.clearTimeout(soundTimeout);
+        continueToNextPage();
+      });
+    } catch (error) {
+      console.error("Could not play sign-in audio:", error);
       window.clearTimeout(soundTimeout);
       continueToNextPage();
-    });
+    }
   });
 
   window.addEventListener("pagehide", () => {

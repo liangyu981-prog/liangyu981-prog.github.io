@@ -46,7 +46,7 @@ const parsedCorrectCount = Number(correctParam);
 let correctAnswers =
   correctParam !== null && Number.isFinite(parsedCorrectCount)
     ? parsedCorrectCount
-    : Number(localStorage.getItem("level1CorrectCount") ?? "0");
+    : Number(getStoredValue("level1CorrectCount", "0"));
 
 const endingPopup = document.querySelector(".popend");
 const endingPopupOverlay = document.getElementById("endingPopupOverlay");
@@ -65,9 +65,9 @@ if (endingPopup && endingPopupOverlay) {
 
 // 第一關是整段遊戲的起點；後續題目透過網址參數接續本關分數。
 if (document.querySelector(".devel1_bg") && document.querySelector(".modal_container")) {
-  localStorage.setItem("totalScore", "0");
-  localStorage.setItem("level1Score", "0");
-  localStorage.setItem("level1CorrectCount", "0");
+  setStoredValue("totalScore", "0");
+  setStoredValue("level1Score", "0");
+  setStoredValue("level1CorrectCount", "0");
   correctAnswers = 0;
   console.log("[Devel1] 新遊戲開始，累計總分 0 分");
 }
@@ -80,15 +80,32 @@ function updateScore(button, correctButtonId, maxPoints) {
   const earnedPoints = button.id === correctButtonId ? maxPoints : 0;
   if (earnedPoints > 0) correctAnswers += 1;
   score += earnedPoints;
-  localStorage.setItem("level1Score", String(score));
-  localStorage.setItem("totalScore", String(score));
-  localStorage.setItem("level1CorrectCount", String(correctAnswers));
+  setStoredValue("level1Score", String(score));
+  setStoredValue("totalScore", String(score));
+  setStoredValue("level1CorrectCount", String(correctAnswers));
   console.log(
     `[Devel1] 本題得分 ${earnedPoints} 分；第一關累計 ${score} 分；遊戲總分 ${score} 分`,
   );
 
   if (scoreDisplay) {
     scoreDisplay.textContent = `本次得分：${earnedPoints} 分｜累計積分：${score} 分`;
+  }
+}
+
+function getStoredValue(key, fallback) {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch (error) {
+    console.error(`Could not read ${key} from local storage:`, error);
+    return fallback;
+  }
+}
+
+function setStoredValue(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    console.error(`Could not save ${key} to local storage:`, error);
   }
 }
 
