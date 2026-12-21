@@ -25,7 +25,7 @@ def create_server():
 
 def main():
     server = create_server()
-    url = f"http://127.0.0.1:{server.server_port}/index.html"
+    url = f"http://localhost:{server.server_port}/index.html"
     print(f"Offline game running at {url}")
     print("Keep this window open; press Ctrl+C to stop the server.")
     browser_timer = threading.Timer(1, webbrowser.open, args=(url,))
