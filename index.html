@@ -27,8 +27,7 @@
     <iframe
       id="game-frame"
       title="卡啦卡啦煎起來！遊戲"
-      allow="autoplay; camera; fullscreen"
-      allowfullscreen
+      allow="autoplay; camera 'self'; fullscreen"
     ></iframe>
 
     <!-- 首頁原本的開場畫面放在模板中，iframe 內部導頁時由外層保留音訊播放器。 -->
@@ -95,11 +94,40 @@
 
     <script>
       (() => {
+        if (
+          window.location.protocol === "https:" &&
+          "serviceWorker" in navigator
+        ) {
+          const serviceWorkerUrl = new URL(
+            "./service-worker.js",
+            window.location.href,
+          );
+          navigator.serviceWorker
+            .register(serviceWorkerUrl)
+            .catch((error) => {
+              console.error("Could not register offline support:", error);
+            });
+        }
+
         const frame = document.getElementById("game-frame");
         const openingPage = document.getElementById("opening-page");
         const bgm = new Audio();
         let bgmStarted = false;
         let retryTimer = null;
+
+        window.requestGameFullscreen = () => {
+          if (document.fullscreenElement === document.documentElement) {
+            return Promise.resolve();
+          }
+          if (document.documentElement.requestFullscreen) {
+            return document.documentElement.requestFullscreen();
+          }
+          if (document.documentElement.webkitRequestFullscreen) {
+            document.documentElement.webkitRequestFullscreen();
+            return Promise.resolve();
+          }
+          return Promise.reject(new Error("Fullscreen API is unavailable."));
+        };
 
         bgm.preload = "none";
         bgm.loop = true;

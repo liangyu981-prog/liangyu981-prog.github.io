@@ -239,6 +239,11 @@ window.addEventListener("pointermove", (event) => {
 beginButton.addEventListener("click", () => {
   if (startRequested) return;
   startRequested = true;
+  if (typeof window.parent.requestGameFullscreen === "function") {
+    window.parent.requestGameFullscreen().catch((error) => {
+      console.error("Could not enter fullscreen:", error);
+    });
+  }
   const pressedAt = performance.now();
   beginButton.disabled = true;
   beginButtonImage.src = "./img/begin_button_active.png";

@@ -1,4 +1,18 @@
 (() => {
+  const globalScript = document.currentScript;
+  if (
+    location.protocol === "https:" &&
+    "serviceWorker" in navigator &&
+    globalScript?.src
+  ) {
+    const serviceWorkerUrl = new URL("../service-worker.js", globalScript.src);
+    navigator.serviceWorker
+      .register(serviceWorkerUrl)
+      .catch((error) => {
+        console.error("Could not register offline support:", error);
+      });
+  }
+
   const active_key = "globalBgmActive";
   const position_key = "globalBgmPosition";
   const is_embedded = window.self !== window.top;

@@ -147,6 +147,7 @@ html {
   outline: none;
   z-index: 3;
   opacity: 0;
+  display: none;
   animation: buttonFadeIn 0.3s ease 1s forwards;
 }
 

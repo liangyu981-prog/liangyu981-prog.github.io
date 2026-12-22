@@ -1,3 +1,8 @@
+const VISION_ASSET_BASE_URL = new URL(
+  "../vendor/mediapipe/1.2.3/",
+  document.currentScript.src,
+);
+
 document.addEventListener("DOMContentLoaded", () => {
   const modal = document.getElementById("cameraModal");
   const video = document.getElementById("cameraVideo");
@@ -42,11 +47,29 @@ document.addEventListener("DOMContentLoaded", () => {
   let captureInProgress = false;
   let capturedPhoto = false;
   let cameraModeActive = false;
+  let navigationStarted = false;
+  const nextGamePage = location.pathname.endsWith("/0_1_1.html")
+    ? "./1_2.html"
+    : "./0_2.html";
+
+  const continueToNextPage = () => {
+    if (navigationStarted) return;
+    navigationStarted = true;
+    window.location.href = nextGamePage;
+  };
+
+  const continueWithoutCamera = (error) => {
+    console.error("Camera is unavailable.", error);
+    cameraModeActive = false;
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    shutter.hidden = true;
+    status.textContent = "鏡頭無法使用，請選擇其他角色";
+  };
 
   document.querySelectorAll(".make-link").forEach((makeLink) => {
     makeLink.addEventListener("click", (event) => {
       event.preventDefault();
-      localStorage.setItem("cameraReturnHref", makeLink.href);
       modal.hidden = false;
       modal.setAttribute("aria-hidden", "false");
     });
@@ -71,17 +94,23 @@ document.addEventListener("DOMContentLoaded", () => {
       detectionLoop();
       return;
     }
+    shutter.hidden = false;
     modal.hidden = false;
     modal.setAttribute("aria-hidden", "false");
     shutter.disabled = true;
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = "此瀏覽器無法使用鏡頭，請改用支援相機的瀏覽器。";
+      continueWithoutCamera(
+        new Error("此瀏覽器或本機檔案環境不支援鏡頭存取。"),
+      );
       return;
     }
 
+    let cameraRequest;
+    let permissionTimeout;
+    let permissionTimedOut = false;
     try {
-      cameraStream = await navigator.mediaDevices.getUserMedia({
+      cameraRequest = navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
           facingMode: "user",
@@ -89,16 +118,32 @@ document.addEventListener("DOMContentLoaded", () => {
           height: { ideal: 840 },
         },
       });
+      const permissionTimeoutPromise = new Promise((resolve, reject) => {
+        permissionTimeout = window.setTimeout(() => {
+          permissionTimedOut = true;
+          reject(new Error("等待鏡頭權限逾時。"));
+        }, 15000);
+      });
+      cameraStream = await Promise.race([
+        cameraRequest,
+        permissionTimeoutPromise,
+      ]);
+      window.clearTimeout(permissionTimeout);
       video.srcObject = cameraStream;
       await video.play();
       shutter.disabled = false;
       status.textContent = "正在載入臉部偵測…";
       await loadDetectors();
     } catch (error) {
-      status.textContent =
-        error.name === "NotAllowedError"
-          ? "需要允許使用鏡頭，才能拍照。"
-          : "無法啟動鏡頭，請確認裝置有可用的相機。";
+      window.clearTimeout(permissionTimeout);
+      if (permissionTimedOut && cameraRequest) {
+        cameraRequest
+          .then((lateStream) =>
+            lateStream.getTracks().forEach((track) => track.stop()),
+          )
+          .catch(() => {});
+      }
+      continueWithoutCamera(error);
     }
   }
 
@@ -107,14 +152,18 @@ document.addEventListener("DOMContentLoaded", () => {
     loadingDetectors = (async () => {
       try {
         const { FilesetResolver, FaceDetector, GestureRecognizer } =
-          await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/+esm");
+          await import(
+            new URL("vision_bundle.mjs", VISION_ASSET_BASE_URL).href
+          );
         const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm",
+          new URL("wasm", VISION_ASSET_BASE_URL).href,
         );
         faceDetector = await FaceDetector.createFromOptions(vision, {
           baseOptions: {
-            modelAssetPath:
-              "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite",
+            modelAssetPath: new URL(
+              "../models/face_detector/blaze_face_short_range.tflite",
+              VISION_ASSET_BASE_URL,
+            ).href,
             delegate: "GPU",
           },
           runningMode: "VIDEO",
@@ -126,8 +175,10 @@ document.addEventListener("DOMContentLoaded", () => {
             vision,
             {
               baseOptions: {
-                modelAssetPath:
-                  "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/latest/gesture_recognizer.task",
+                modelAssetPath: new URL(
+                  "../models/gesture_recognizer/gesture_recognizer.task",
+                  VISION_ASSET_BASE_URL,
+                ).href,
                 delegate: "GPU",
               },
               runningMode: "VIDEO",
@@ -262,7 +313,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   shutter.addEventListener("click", async () => {
-    if (shutter.disabled || !video.videoWidth || captureInProgress) return;
+    if (shutter.disabled || captureInProgress) return;
+    if (!video.videoWidth) return;
     captureInProgress = true;
     shutter.disabled = true;
     window.dispatchEvent(new Event("character-name-entry"));
@@ -354,26 +406,26 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const selectedCharacter = sessionStorage.getItem("selectedCharacter");
-    const isCharacterMode = /^play[1-4]$/.test(selectedCharacter || "");
-    localStorage.setItem("playerName", playerName);
-    if (!isCharacterMode) {
-      localStorage.setItem("playerPhoto", canvas.toDataURL("image/jpeg", 0.88));
-      sessionStorage.setItem("selectedCharacter", "camera");
+    try {
+      localStorage.setItem("playerName", playerName);
+    } catch (error) {
+      console.error("Could not save player name:", error);
     }
-    const nextPage = localStorage.getItem("cameraReturnHref") || "./0_8_1.html";
-    localStorage.removeItem("cameraReturnHref");
-
+    if (capturedPhoto) {
+      try {
+        localStorage.setItem(
+          "playerPhoto",
+          canvas.toDataURL("image/jpeg", 0.88),
+        );
+        sessionStorage.setItem("selectedCharacter", "camera");
+      } catch (error) {
+        console.error("Could not save player photo:", error);
+      }
+    }
     nameForm.querySelector('button[type="submit"]').disabled = true;
     cameraStream?.getTracks().forEach((track) => track.stop());
     cameraStream = null;
 
-    let navigationStarted = false;
-    const continueToNextPage = () => {
-      if (navigationStarted) return;
-      navigationStarted = true;
-      window.location.href = nextPage;
-    };
     const soundTimeout = window.setTimeout(continueToNextPage, 2500);
     signInSound.addEventListener(
       "ended",
@@ -383,11 +435,18 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       { once: true },
     );
-    signInSound.currentTime = 0;
-    signInSound.play().catch(() => {
+    try {
+      signInSound.currentTime = 0;
+      signInSound.play().catch((error) => {
+        console.error("Could not play sign-in audio:", error);
+        window.clearTimeout(soundTimeout);
+        continueToNextPage();
+      });
+    } catch (error) {
+      console.error("Could not play sign-in audio:", error);
       window.clearTimeout(soundTimeout);
       continueToNextPage();
-    });
+    }
   });
 
   window.addEventListener("pagehide", () => {

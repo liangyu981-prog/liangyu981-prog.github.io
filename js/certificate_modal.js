@@ -182,6 +182,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   certificateCard.addEventListener("pointerdown", async (event) => {
     if (!certificateCard.classList.contains("is_bad")) return;
+    const splatAudio = new Audio("./audio/splat.mp3");
+    splatAudio.play().catch((error) => {
+      console.error("Failed to play splat audio:", error);
+    });
     const bounds = certificateCard.getBoundingClientRect();
     const animation = document.createElement("img");
     animation.className = "certificate_throw_egg";

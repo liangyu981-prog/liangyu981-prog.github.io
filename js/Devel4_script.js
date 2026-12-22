@@ -129,6 +129,26 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const stage = document.querySelector(".game_stage");
+  const timer_intro = document.querySelector(".timer_intro");
+  const game_timer = document.getElementById("gameTimer");
+  const begin_ring_sound = new Audio("./audio/Gtimer_begin_ring.mp3");
+  const moo_sound = new Audio("./audio/ＭＯＯ.mp3");
+  const clock_sound = new Audio("./audio/clock.mp3");
+  const count_down_sound = new Audio("./audio/count_down.mp3");
+  const milk_sounds = {
+    gold: new Audio("./audio/gold_milk.mp3"),
+    normal: new Audio("./audio/normal_milk.mp3"),
+    bomb: new Audio("./audio/bomb.mp3"),
+  };
+  Object.values(milk_sounds).forEach((sound) => {
+    sound.preload = "auto";
+  });
+  begin_ring_sound.preload = "auto";
+  moo_sound.preload = "auto";
+  clock_sound.preload = "auto";
+  clock_sound.loop = true;
+  count_down_sound.preload = "auto";
+  count_down_sound.load();
   const milk_layer = document.getElementById("milkLayer");
   const bottle = document.getElementById("bottle");
   const teat_markers = document.getElementById("teatMarkers");
@@ -234,6 +254,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const choose = (items) => items[Math.floor(Math.random() * items.length)];
 
+  const play_milk_sound = (kind) => {
+    const sound = milk_sounds[kind]?.cloneNode();
+    sound?.play().catch((error) => {
+      console.error(`Failed to play ${kind} milk audio:`, error);
+    });
+  };
+
   const overlaps_bottle_top = (drop) => {
     // 瓶口在裁切容器頂部，左右稍微內縮以符合實際瓶口範圍。
     const bottle_opening_left = bottle_x + 25;
@@ -280,6 +307,7 @@ document.addEventListener("DOMContentLoaded", () => {
     drop.style.top = `${start_y}px`;
     milk_layer.append(drop);
     drops.add(drop);
+    if (milk_type === "-1") play_milk_sound("bomb");
 
     const started_at = performance.now();
     // 牛奶底部進入杯口並抵達判定線時判定是否接到。
@@ -294,6 +322,7 @@ document.addEventListener("DOMContentLoaded", () => {
         has_passed_catch_line = true;
         // 牛奶底部越過杯內判定線時接到才計分並消失；錯過就繼續落下。
         if (overlaps_bottle_top(drop)) {
+          play_milk_sound(milk_type === "+3" ? "gold" : "normal");
           score = Math.min(
             CONFIG.maxScore,
             Math.max(0, score + Number(drop.dataset.points)),
@@ -320,6 +349,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ended = true;
     timers.forEach((timer) => clearTimeout(timer));
     timers.clear();
+    clock_sound.pause();
     drops.forEach((drop) => drop.remove());
     drops.clear();
     milk_layer.replaceChildren();
@@ -337,9 +367,12 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href = "./1_5_1.html";
   };
 
-  const start_game = () => {
-    if (game_started || ended) return;
-    game_started = true;
+  const begin_game = () => {
+    if (ended) return;
+    clock_sound.currentTime = 0;
+    clock_sound.play().catch((error) => {
+      console.error("Failed to play Level 4 clock:", error);
+    });
     try {
       const saved_total = Number(
         localStorage.getItem(CONFIG.totalScoreStorageKey) ?? "0",
@@ -364,6 +397,83 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const finish_timer = window.setTimeout(finish_game, CONFIG.totalDuration);
     timers.add(finish_timer);
+    const count_down_timer = window.setTimeout(async () => {
+      if (ended) return;
+      if (count_down_sound.readyState < 1) {
+        await Promise.race([
+          new Promise((resolve) => {
+            count_down_sound.addEventListener("loadedmetadata", resolve, {
+              once: true,
+            });
+            count_down_sound.addEventListener("error", resolve, { once: true });
+          }),
+          new Promise((resolve) => window.setTimeout(resolve, 1500)),
+        ]);
+      }
+      if (ended) return;
+      const duration = Number.isFinite(count_down_sound.duration)
+        ? count_down_sound.duration
+        : 11.064;
+      count_down_sound.currentTime = Math.max(0, duration - 5);
+      count_down_sound.playbackRate = 1;
+      count_down_sound.preservesPitch = true;
+      count_down_sound.play().catch((error) => {
+        console.error("Failed to play Level 4 countdown:", error);
+      });
+    }, Math.max(0, CONFIG.totalDuration - 5000));
+    timers.add(count_down_timer);
+  };
+
+  const start_game = () => {
+    if (game_started || ended) return;
+    game_started = true;
+    begin_ring_sound.addEventListener(
+      "ended",
+      () => {
+        moo_sound.currentTime = 0;
+        moo_sound.play().catch((error) => {
+          console.error("Failed to play Level 4 moo audio:", error);
+        });
+      },
+      { once: true },
+    );
+    begin_ring_sound.currentTime = 0;
+    begin_ring_sound.play().catch((error) => {
+      console.error("Failed to play Level 4 begin ring:", error);
+    });
+    if (!timer_intro) {
+      begin_game();
+      return;
+    }
+    const start_timer_display = () => {
+      const timer_image = game_timer?.querySelector("img");
+      if (timer_image) {
+        const timer_url = new URL(
+          timer_image.getAttribute("src"),
+          window.location.href,
+        );
+        timer_url.searchParams.set("restart", String(Date.now()));
+        timer_image.src = timer_url.href;
+      }
+      game_timer?.classList.add("visible");
+    };
+    const begin_after_intro = (event) => {
+      if (event.target !== timer_intro || event.animationName !== "devel4TimerIntroShake") return;
+      timer_intro.removeEventListener("animationend", begin_after_intro);
+      timer_intro.classList.remove("is_ready");
+      start_timer_display();
+      begin_game();
+    };
+    timer_intro.addEventListener("animationend", begin_after_intro);
+    timer_intro.classList.add("is_ready");
+    // 動畫若因瀏覽器的減少動態效果設定而未觸發，仍確保遊戲能開始。
+    window.setTimeout(() => {
+      if (!game_started || ended || !timer_intro.classList.contains("is_ready")) return;
+      timer_intro.removeEventListener("animationend", begin_after_intro);
+      timer_intro.classList.remove("is_ready");
+      start_timer_display();
+      begin_game();
+    }, 1200);
   };
 
   set_bottle_position(bottle_x, bottle_y);
