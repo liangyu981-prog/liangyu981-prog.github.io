@@ -9,11 +9,26 @@ the computer. No internet connection is needed to play.
 - macOS: double-click `start_offline.command`.
 - Windows: double-click `start_offline.bat`.
 
-Python 3 must be installed. The launcher starts a local server and opens the
-game in the default browser. Keep the terminal window open while playing; use
-Ctrl+C in that window to stop the server. Allow camera access when the browser
-asks; if access was previously blocked, change the browser's camera permission
-for `localhost` and reload the page.
+The Windows launcher uses built-in PowerShell, so Python 3 is not required.
+It starts a local server and opens the game in the default browser. Keep the
+terminal window open while playing; use Ctrl+C in that window to stop the
+server. Allow camera access when the browser asks; if access was previously
+blocked, change the browser's camera permission for `localhost` and reload the
+page.
+
+### Windows setup (no Python required)
+
+1. Extract the complete game folder from its ZIP file. Do not run it only from
+   inside the ZIP archive.
+2. Double-click `start_offline.bat`.
+3. Windows built-in PowerShell will start the local server and open the game.
+
+No Python installation or network download is required. Python remains
+available only as an optional alternative launcher.
+
+If Windows displays a SmartScreen or security warning, verify that the file
+comes from the project's downloaded folder, then choose **More info** >
+**Run anyway** only if you trust the file.
 
 The game must be served from localhost for browser camera permissions. Opening
 `index.html` directly as a `file://` URL may prevent camera access.
